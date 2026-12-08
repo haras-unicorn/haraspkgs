@@ -246,6 +246,41 @@ the template as they are. The output file is created, given its owner and mode,
 and only then written, so a secret is never readable by anyone else. Like
 `renderMustache`, it fails when the template uses a variable that is missing.
 
+## Nushell helper
+
+The `nushell` overlay adds `writeNushellApplication`, which builds a script that
+the build checks with `nu-check`:
+
+```nix
+pkgs.harasPackages.writeNushellApplication {
+  name = "example";
+  runtimeInputs = [ pkgs.hello ];
+  environment.EXAMPLE = "1";
+  libraries = [ ./nu ];
+  text = ''
+    use common.nu *
+
+    print (greeting)
+  '';
+}
+```
+
+<!-- markdownlint-disable MD013 -->
+
+| Argument        | Type            | Default  | Description                                          |
+| --------------- | --------------- | -------- | ---------------------------------------------------- |
+| `name`          | string          | required | Name of the script and of its program.               |
+| `runtimeInputs` | list of package | `[]`     | Packages whose `bin` directories join `PATH`.        |
+| `text`          | string          | `""`     | Body of the script.                                  |
+| `environment`   | attrs           | `{}`     | Environment variables set before the script runs.    |
+| `libraries`     | list of path    | `[]`     | Directories the script's `use` statements search in. |
+
+<!-- markdownlint-enable MD013 -->
+
+Each library directory is written into the script as
+`const NU_LIB_DIRS = [r#'<path>'#]`, so `use common.nu *` finds
+`<path>/common.nu` when the script runs and when the build checks it.
+
 ## Helpers
 
 The pure graph helpers live under `self.lib.overlays`:
