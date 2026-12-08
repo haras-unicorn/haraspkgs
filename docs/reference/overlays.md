@@ -213,6 +213,39 @@ pkgs.harasPackages.renderMustache {
 
 A variable that the template uses but `vars` lacks fails the build.
 
+### Render at runtime
+
+`renderMustache` runs at build time, so its data cannot hold a secret. The
+`mustacheRenderer` package renders a template when the program runs, from
+variables that may be files, such as the files of a secrets manager:
+
+```sh
+mustache-renderer \
+  --template /etc/app/config.mustache \
+  --variables /etc/app/variables.toml \
+  --out /run/app/config \
+  --chown app:app \
+  --chmod 600
+```
+
+<!-- markdownlint-disable MD013 -->
+
+| Flag          | Description                                                                  |
+| ------------- | ---------------------------------------------------------------------------- |
+| `--template`  | Path of the template file, or the template itself.                           |
+| `--variables` | Path of a TOML file, or the TOML itself.                                     |
+| `--out`       | File to write. The result goes to standard output when the flag is left out. |
+| `--chown`     | Owner of the output file, as `user:group`.                                   |
+| `--chmod`     | Mode of the output file, like `600`.                                         |
+
+<!-- markdownlint-enable MD013 -->
+
+A variable whose value is a string that names an existing file is replaced by
+the contents of that file. Other values, such as lists and tables, are passed to
+the template as they are. The output file is created, given its owner and mode,
+and only then written, so a secret is never readable by anyone else. Like
+`renderMustache`, it fails when the template uses a variable that is missing.
+
 ## Helpers
 
 The pure graph helpers live under `self.lib.overlays`:
