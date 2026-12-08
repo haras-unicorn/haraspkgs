@@ -120,10 +120,12 @@
             "downloaders"
             "dont"
             "envrc"
+            "facebookresearch"
             "facter"
             "fahhh"
             "fetchgguf"
             "fetchgit"
+            "fetchgithubrelease"
             "fetchhf"
             "fetchurl"
             "footguns"
@@ -168,6 +170,7 @@
             "naersk"
             "nccl"
             "niri"
+            "nltk"
             "nixfmt"
             "nixos"
             "nixpkgs"
@@ -285,6 +288,11 @@
             "gnutar"
             "noheading"
             "learnharness"
+            "albumentations"
+            "orjson"
+            "pypdfium"
+            "rapidfuzz"
+            "scipy"
           ];
         };
 
@@ -403,7 +411,6 @@
           nix
 
           bash-language-server
-          nushell
           fd
           mdbook
 
@@ -413,9 +420,18 @@
           markdown-link-check
           marksman
           treefmt
+
+          python312
+          python313
+          python314
+          uv
         ];
       in
       {
+        env = {
+          UV_PYTHON_DOWNLOADS = "never";
+        };
+
         packages = [
           pkgs.${namespace}.flake-root
           nixfmtWrapped
@@ -432,6 +448,8 @@
           "cspell.yaml".source = cspellRoot;
           "src/cspell.yaml".source = cspellSrc;
         };
+
+        nushell.enable = true;
 
         git = {
           enable = true;
@@ -594,6 +612,28 @@
         codeOfConduct.contributorCovenant = {
           enable = true;
           path = "CODE_OF_CONDUCT.md";
+        };
+
+        contributing = {
+          enable = true;
+          path = "CONTRIBUTING.md";
+          text = ''
+            # Contributing
+
+            Enter the dev shell:
+
+            ```sh
+            nix develop
+            # or
+            direnv allow
+            ```
+
+            Source lives in `src/`, tests in `tests/`, and docs in `docs/`. Run
+            `dev format`, `dev check`, `dev docs`, and `dev check-links` before opening a
+            PR. See [AGENTS.md](AGENTS.md) for the repository conventions.
+
+            Have fun.
+          '';
         };
 
         cli.commands = {

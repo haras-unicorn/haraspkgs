@@ -8,6 +8,7 @@
       {
         config,
         lib,
+        pkgs,
         ...
       }:
       let
@@ -68,6 +69,16 @@
             description = "Packages added to the shell.";
           };
 
+          bashInteractive.enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = ''
+              Add `bashInteractive` to the shell packages. The bash that
+              `nix develop` uses is built without readline, so it cannot load
+              user configuration such as completion and key bindings.
+            '';
+          };
+
           buildInputs = lib.mkOption {
             type = lib.types.listOf lib.types.package;
             default = [ ];
@@ -119,6 +130,8 @@
 
         config = {
           nixpkgs.overlays = lib.mkAfter [ globalBwrapOverlay ];
+
+          packages = lib.optional config.bashInteractive.enable pkgs.bashInteractive;
         };
       };
   };

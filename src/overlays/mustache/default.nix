@@ -1,6 +1,7 @@
 {
   self.overlays.overlays.mustache = {
     flake = true;
+    deps = [ "nushell" ];
     value =
       final: _prev:
       let
@@ -19,9 +20,18 @@
           '';
 
         renderMustacheText = args: builtins.readFile (renderMustache args);
+
+        mustacheRenderer = final.harasPackages.writeNushellApplication {
+          name = "mustache-renderer";
+          runtimeInputs = [
+            final.mustache-go
+            final.coreutils
+          ];
+          text = builtins.readFile ./renderer.nu;
+        };
       in
       {
-        inherit renderMustache renderMustacheText;
+        inherit renderMustache renderMustacheText mustacheRenderer;
       };
   };
 }

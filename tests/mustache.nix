@@ -1,6 +1,6 @@
 {
   perSystem =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
     let
       arguments = {
         name = "haraspkgs-mustache-check";
@@ -30,8 +30,44 @@
 
       file = pkgs.harasPackages.renderMustache arguments;
       text = pkgs.harasPackages.renderMustacheText arguments;
+
+      renderer = lib.getExe pkgs.harasPackages.mustacheRenderer;
     in
     {
+      checks.mustache-renderer = pkgs.runCommand "haraspkgs-mustache-renderer" { } ''
+        printf 'hidden-value' > secret
+        cat > variables.toml <<EOF
+        host = "example.org"
+        token = "$PWD/secret"
+        ports = [80, 443]
+        EOF
+        cat > template.mustache <<'EOF'
+        host={{host}} token={{{token}}}{{#ports}} port={{.}}{{/ports}}
+        EOF
+
+        ${renderer} \
+          --template template.mustache \
+          --variables variables.toml \
+          --out rendered.txt \
+          --chown "$(id -u):$(id -g)" \
+          --chmod 600
+        test "$(cat rendered.txt)" = 'host=example.org token=hidden-value port=80 port=443'
+        test "$(stat -c %a rendered.txt)" = 600
+
+        ${renderer} \
+          --template 'inline={{host}}' \
+          --variables 'host = "inline.example.org"' \
+          > inline.txt
+        test "$(cat inline.txt)" = 'inline=inline.example.org'
+
+        if ${renderer} --template '{{missing}}' --variables 'host = "x"'; then
+          echo 'a missing variable must fail the render' >&2
+          exit 1
+        fi
+
+        touch "$out"
+      '';
+
       checks.mustache-render-file = pkgs.runCommand "haraspkgs-mustache-render-file" { } ''
         diff ${file} ${pkgs.writeText "expected" expected}
         touch "$out"

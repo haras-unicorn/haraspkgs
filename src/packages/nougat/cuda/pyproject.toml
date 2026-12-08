@@ -1,0 +1,20 @@
+[project]
+name = "nougat-cuda-env"
+version = "0.0.0"
+description = "Nix workspace manifest pinning the Nougat PDF to markdown runtime with CUDA."
+requires-python = ">=3.12,<3.13"
+# The same pins as the CPU manifest one directory up. There is no PyTorch index
+# here: the torch wheel on PyPI is the CUDA build, and it brings the matching
+# `nvidia-*` wheels with it.
+dependencies = [
+  "nougat-ocr",
+  "transformers>=4.25.1,<=4.38.2",
+  "albumentations>=1.0.0,<=1.4.24",
+  "pypdfium2<5",
+]
+
+# The project is a virtual lock-only root: uv2nix installs the dependencies into
+# a virtualenv and never builds this manifest.
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]

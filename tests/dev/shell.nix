@@ -17,6 +17,36 @@
     };
   };
 
+  self.devTests.shell-bash-interactive = {
+    flake = true;
+    value = {
+      modules = [
+        ({ pkgs, ... }: {
+          env.EXPECTED_BASH = "${pkgs.bashInteractive}/bin/bash";
+        })
+      ];
+      commands = [
+        ''test "$(command -v bash)" = "$EXPECTED_BASH"''
+        "bash -c 'type -t bind' | grep -qx builtin"
+      ];
+    };
+  };
+
+  self.devTests.shell-bash-interactive-disabled = {
+    flake = true;
+    value = {
+      modules = [
+        ({ pkgs, ... }: {
+          bashInteractive.enable = false;
+          env.UNEXPECTED_BASH = "${pkgs.bashInteractive}/bin/bash";
+        })
+      ];
+      commands = [
+        ''test "$(command -v bash)" != "$UNEXPECTED_BASH"''
+      ];
+    };
+  };
+
   self.devTests.shell-overlay = {
     flake = true;
     value = {
