@@ -72,6 +72,7 @@
         gitMcpServerBwrap = final.callPackage (
           {
             bwrapArgs ? null,
+            extraBwrapArgs ? [ ],
           }:
           final.writeShellApplication {
             name = "git-mcp-server-bwrap";
@@ -84,7 +85,7 @@
                 --bind "$GIT_BASE_DIR" "$GIT_BASE_DIR" \
                 --bind "$GIT_SSH_DIR" "$GIT_SSH_DIR" \
                 --chdir "$GIT_BASE_DIR" \
-                --setenv HOME "$GIT_BASE_DIR" \
+                --setenv HOME "$GIT_BASE_DIR" ${lib.escapeShellArgs extraBwrapArgs} \
                 -- ${lib.getExe gitMcpServer} "$GIT_BASE_DIR" "$@"
             '';
             meta = {
@@ -109,13 +110,14 @@
         gitMcpServerSshAgent = final.callPackage (
           {
             bwrapArgs ? null,
+            extraBwrapArgs ? [ ],
           }:
           let
             gitMcpServerAddSshKey = final.writeShellApplication {
               name = "git-mcp-server-add-ssh-key";
               runtimeInputs = [
                 final.openssh
-                (gitMcpServerBwrap.override { inherit bwrapArgs; })
+                (gitMcpServerBwrap.override { inherit bwrapArgs extraBwrapArgs; })
               ];
               text = ''
                 printf "%s" "$GIT_SSH_KEY" | sed 's/\\n/\n/g' | ssh-add -
