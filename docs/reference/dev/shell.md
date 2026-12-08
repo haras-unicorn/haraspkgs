@@ -40,7 +40,8 @@ The base overlays are prepended with `lib.mkBefore`, user overlays are merged in
 the middle, and the global-bwrap overlay is appended with `lib.mkAfter`. The
 global overlay wraps `harasPackages.makeBubblewrapWrapper` so every wrapper
 receives `config.bwrap.files`; it stays lazy and only reads those files when a
-wrapper is called.
+wrapper is called. A wrapper that should not receive them passes
+`globalFiles = false` to `makeBubblewrapWrapper`; its own `files` still apply.
 
 Each `bwrap.files.<path>` entry is a submodule with `mode` (`"ro"`, the
 default), and an optional `source` or `text`. `source` and `text` are mutually

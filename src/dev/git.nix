@@ -104,6 +104,10 @@
               name = "git";
               package = git.package;
               network = true;
+              # NOTE: git works on the repository, and a tool configuration
+              # that the shell stages for other wrappers would show up in
+              # `git status` as an untracked file
+              globalFiles = false;
               runtimeInputs = [ git.package ] ++ lib.optional (cliPackage != null) cliPackage;
               env = {
                 GIT_CONFIG_COUNT = "1";
