@@ -170,6 +170,7 @@
             "naersk"
             "nccl"
             "niri"
+            "nltk"
             "nixfmt"
             "nixos"
             "nixpkgs"

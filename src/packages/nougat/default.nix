@@ -160,18 +160,21 @@
               };
             });
 
-        # NOTE: the values reach the script through `environment` and not
+        # NOTE: the values reach the script through the environment and not
         # through a mustache template, because `renderMustacheText` reads its
         # result back into Nix and loses the references to the store paths,
         # and the wrapper has to keep both of them in its closure. The
-        # arguments of the caller come after `--checkpoint`, so they win.
+        # checkpoint is a default, so `NOUGAT_CHECKPOINT` of the caller wins,
+        # and the arguments of the caller come after `--checkpoint`, so they
+        # win over both.
         makeWrapper =
           { package, checkpoint }:
           final.harasPackages.writeNushellApplication {
             name = "nougat";
-            environment = {
-              NOUGAT_EXECUTABLE = lib.getExe package;
+            environment.NOUGAT_EXECUTABLE = lib.getExe package;
+            defaultEnvironment = {
               NOUGAT_CHECKPOINT = checkpoint;
+              NO_ALBUMENTATIONS_UPDATE = "1";
             };
             text = builtins.readFile ./wrapper.nu;
           };
