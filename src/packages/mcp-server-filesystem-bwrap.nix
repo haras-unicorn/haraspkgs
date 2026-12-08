@@ -12,6 +12,7 @@
         package = final.callPackage (
           {
             bwrapArgs ? null,
+            extraBwrapArgs ? [ ],
           }:
           let
             args = if bwrapArgs != null then bwrapArgs else selfLib.bwrap.local;
@@ -25,7 +26,7 @@
                 ${final.lib.escapeShellArgs args} \
                 --bind "$FS_BASE_DIR" "$FS_BASE_DIR" \
                 --chdir "$FS_BASE_DIR" \
-                --setenv HOME "$FS_BASE_DIR" \
+                --setenv HOME "$FS_BASE_DIR" ${final.lib.escapeShellArgs extraBwrapArgs} \
                 -- ${final.lib.getExe final.mcp-server-filesystem} "$FS_BASE_DIR" "$@"
             '';
             meta = {

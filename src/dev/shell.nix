@@ -45,11 +45,13 @@
                 makeBubblewrapWrapper =
                   (prev.${selfLib.overlays.namespace} or { }).makeBubblewrapWrapper
                     or (throw "makeBubblewrapWrapper is missing; make sure self.overlays.shell is in nixpkgs.overlays");
+
+                globalFiles = if args.globalFiles or true then config.bwrap.files else { };
               in
               makeBubblewrapWrapper (
-                args
+                builtins.removeAttrs args [ "globalFiles" ]
                 // {
-                  files = config.bwrap.files // (args.files or { });
+                  files = globalFiles // (args.files or { });
                 }
               );
           };

@@ -39,7 +39,9 @@ When at least one hook is enabled, the module adds a wrapped `git` package in
 place of the raw package. The wrapper sets `core.hooksPath` with
 `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_0`/`GIT_CONFIG_VALUE_0`, so `.git/config` is
 not modified. It also runs `git` through `bwrap` with the project root mounted
-read-write. With no hooks, the raw `git.package` is added.
+read-write. The wrapper does not receive the global `bwrap.files`, because the
+files written for other wrappers would show up in `git status` as untracked.
+With no hooks, the raw `git.package` is added.
 
 ## Outputs
 
