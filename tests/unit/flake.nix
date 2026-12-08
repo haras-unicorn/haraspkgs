@@ -349,6 +349,7 @@ in
         "gitleaks"
         "languages"
         "license"
+        "nushell"
         "shell"
         "workflows"
       ];

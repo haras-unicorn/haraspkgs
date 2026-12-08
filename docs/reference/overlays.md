@@ -279,7 +279,9 @@ pkgs.harasPackages.writeNushellApplication {
 
 Each library directory is written into the script as
 `const NU_LIB_DIRS = [r#'<path>'#]`, so `use common.nu *` finds
-`<path>/common.nu` when the script runs and when the build checks it.
+`<path>/common.nu` when the script runs and when the build checks it. To make an
+editor find the same files, use the [Nushell module](dev/nushell.md), which
+exports `NU_LIB_DIRS` in the dev shell.
 
 ## Helpers
 

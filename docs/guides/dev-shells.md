@@ -17,6 +17,7 @@ This page is the overview. The individual modules have their own guides:
 - [Generate a license](dev/license.md)
 - [Configure a code of conduct](dev/code-of-conduct.md)
 - [Configure a contributing file](dev/contributing.md)
+- [Configure Nushell libraries](dev/nushell.md)
 - [Configure checks](dev/check.md)
 - [Configure formatting](dev/format.md)
 - [Add a dev command](dev/cli.md)

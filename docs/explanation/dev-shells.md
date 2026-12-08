@@ -39,6 +39,7 @@ no `flake.devShells`.
 - [License module](dev/license.md)
 - [Code of conduct module](dev/code-of-conduct.md)
 - [Contributing module](dev/contributing.md)
+- [Nushell module](dev/nushell.md)
 - [Check module](dev/check.md)
 - [Format module](dev/format.md)
 - [CLI module](dev/cli.md)

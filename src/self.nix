@@ -403,7 +403,6 @@
           nix
 
           bash-language-server
-          nushell
           fd
           mdbook
 
@@ -432,6 +431,8 @@
           "cspell.yaml".source = cspellRoot;
           "src/cspell.yaml".source = cspellSrc;
         };
+
+        nushell.enable = true;
 
         git = {
           enable = true;
