@@ -1,8 +1,26 @@
 {
   self.overlays.overlays.models = {
     flake = true;
-    deps = [ "huggingface" ];
+    deps = [
+      "github"
+      "huggingface"
+    ];
     value = final: prev: {
+      nougat-small = final.harasPackages.fetchgithubrelease {
+        name = "nougat-small";
+        repo = "facebookresearch/nougat";
+        tag = "0.1.0-small";
+        files = [
+          "config.json"
+          "pytorch_model.bin"
+          "special_tokens_map.json"
+          "tokenizer.json"
+          "tokenizer_config.json"
+        ];
+        hash = "sha256-DeeAsdiJA+jlwZ94C/juu39OTtGyESGIrCjrnOCxbxs=";
+        passthru.license = "CC-BY-NC-4.0";
+      };
+
       qwen-3-5-800M = final.harasPackages.fetchhf {
         name = "qwen-3-5-800M";
         repo = "Qwen/Qwen3.5-0.8B";

@@ -120,10 +120,12 @@
             "downloaders"
             "dont"
             "envrc"
+            "facebookresearch"
             "facter"
             "fahhh"
             "fetchgguf"
             "fetchgit"
+            "fetchgithubrelease"
             "fetchhf"
             "fetchurl"
             "footguns"
@@ -285,6 +287,11 @@
             "gnutar"
             "noheading"
             "learnharness"
+            "albumentations"
+            "orjson"
+            "pypdfium"
+            "rapidfuzz"
+            "scipy"
           ];
         };
 
@@ -412,9 +419,18 @@
           markdown-link-check
           marksman
           treefmt
+
+          python312
+          python313
+          python314
+          uv
         ];
       in
       {
+        env = {
+          UV_PYTHON_DOWNLOADS = "never";
+        };
+
         packages = [
           pkgs.${namespace}.flake-root
           nixfmtWrapped

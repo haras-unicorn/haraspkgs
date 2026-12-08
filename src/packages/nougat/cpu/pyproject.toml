@@ -1,0 +1,37 @@
+[project]
+name = "nougat-env"
+version = "0.0.0"
+description = "Nix workspace manifest pinning the Nougat PDF to markdown runtime."
+requires-python = ">=3.12,<3.13"
+# The PyPI release leaves the transformers and albumentations pins open, and
+# Nougat does not work with newer ones. These two mirror install_requires of the
+# upstream repository. pypdfium2 stays below 5 because Nougat renders pages with
+# `PdfDocument.render`, which version 5 removed. torch and torchvision are
+# listed even though Nougat pulls them in, because uv applies
+# `tool.uv.sources` only to direct dependencies.
+dependencies = [
+  "nougat-ocr",
+  "transformers>=4.25.1,<=4.38.2",
+  "albumentations>=1.0.0,<=1.4.24",
+  "pypdfium2<5",
+  "torch",
+  "torchvision",
+]
+
+# The project is a virtual lock-only root: uv2nix installs the dependencies into
+# a virtualenv and never builds this manifest.
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+# The CPU wheels of PyTorch. The default ones from PyPI drag in several
+# gigabytes of CUDA libraries, and the index is explicit so that only the
+# packages named in `tool.uv.sources` come from it.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
