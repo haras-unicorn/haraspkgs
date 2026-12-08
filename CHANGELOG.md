@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/haras-unicorn/haraspkgs/compare/v1.6.0...v1.7.0) (2026-12-08)
+
+
+### Features
+
+* mustache rendered, nougat, bash interactive in shell by default, contributing default, nushell improvements ([#55](https://github.com/haras-unicorn/haraspkgs/issues/55)) ([83214b2](https://github.com/haras-unicorn/haraspkgs/commit/83214b238d064d4cf61c72a8ea7d78a3b9d4dd44))
+
+
+### Bug Fixes
+
+* bwrap args on mcps, git wrapper fix, shell enter subdir not leaving files ([#57](https://github.com/haras-unicorn/haraspkgs/issues/57)) ([d7a6615](https://github.com/haras-unicorn/haraspkgs/commit/d7a66159dc6c98843c146ae0569799e0015ef3a7)), closes [#47](https://github.com/haras-unicorn/haraspkgs/issues/47)
+
 ## [1.6.0](https://github.com/haras-unicorn/haraspkgs/compare/v1.5.2...v1.6.0) (2026-11-19)
 
 
