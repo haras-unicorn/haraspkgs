@@ -7,22 +7,30 @@ the default dev module group. It declares the fields shared by every shell.
 
 <!-- markdownlint-disable MD013 -->
 
-| Field               | Type            | Default                 | Description                                   |
-| ------------------- | --------------- | ----------------------- | --------------------------------------------- |
-| `name`              | string          | `"haraspkgs-dev-shell"` | Derivation name used for the shell.           |
-| `packages`          | list of package | `[]`                    | Packages added to the shell and its `PATH`.   |
-| `buildInputs`       | list of package | `[]`                    | Inputs added to the shell environment.        |
-| `nativeBuildInputs` | list of package | `[]`                    | Native inputs added to the shell environment. |
-| `inputsFrom`        | list of package | `[]`                    | Packages whose build inputs are inherited.    |
-| `shellHook`         | commands        | `[]`                    | Commands run when the shell starts.           |
-| `env`               | attrs           | `{}`                    | Environment variables exported by the shell.  |
-| `passthru`          | attrs           | `{}`                    | Derivation passthru attributes.               |
-| `nixpkgs.system`    | string          | shell system            | System used to recreate the package set.      |
-| `nixpkgs.config`    | attrs           | shell config            | Nixpkgs configuration.                        |
-| `nixpkgs.overlays`  | list of overlay | `[]`                    | Extra overlays, applied after the flake ones. |
-| `bwrap.files`       | attrs           | `{}`                    | Files bound into every wrapped command.       |
+| Field                    | Type            | Default                 | Description                                   |
+| ------------------------ | --------------- | ----------------------- | --------------------------------------------- |
+| `name`                   | string          | `"haraspkgs-dev-shell"` | Derivation name used for the shell.           |
+| `packages`               | list of package | `[]`                    | Packages added to the shell and its `PATH`.   |
+| `bashInteractive.enable` | bool            | `true`                  | Add `bashInteractive` to the shell packages.  |
+| `buildInputs`            | list of package | `[]`                    | Inputs added to the shell environment.        |
+| `nativeBuildInputs`      | list of package | `[]`                    | Native inputs added to the shell environment. |
+| `inputsFrom`             | list of package | `[]`                    | Packages whose build inputs are inherited.    |
+| `shellHook`              | commands        | `[]`                    | Commands run when the shell starts.           |
+| `env`                    | attrs           | `{}`                    | Environment variables exported by the shell.  |
+| `passthru`               | attrs           | `{}`                    | Derivation passthru attributes.               |
+| `nixpkgs.system`         | string          | shell system            | System used to recreate the package set.      |
+| `nixpkgs.config`         | attrs           | shell config            | Nixpkgs configuration.                        |
+| `nixpkgs.overlays`       | list of overlay | `[]`                    | Extra overlays, applied after the flake ones. |
+| `bwrap.files`            | attrs           | `{}`                    | Files bound into every wrapped command.       |
 
 <!-- markdownlint-enable MD013 -->
+
+## Bash
+
+The bash that `nix develop` runs is built without readline, so it cannot load
+user configuration such as completion and key bindings. The module adds
+`pkgs.bashInteractive` to `packages` so the shell's `bash` is the interactive
+one. Set `bashInteractive.enable = false` to leave it out.
 
 ## Package set
 
