@@ -267,13 +267,14 @@ pkgs.harasPackages.writeNushellApplication {
 
 <!-- markdownlint-disable MD013 -->
 
-| Argument        | Type            | Default  | Description                                          |
-| --------------- | --------------- | -------- | ---------------------------------------------------- |
-| `name`          | string          | required | Name of the script and of its program.               |
-| `runtimeInputs` | list of package | `[]`     | Packages whose `bin` directories join `PATH`.        |
-| `text`          | string          | `""`     | Body of the script.                                  |
-| `environment`   | attrs           | `{}`     | Environment variables set before the script runs.    |
-| `libraries`     | list of path    | `[]`     | Directories the script's `use` statements search in. |
+| Argument             | Type            | Default  | Description                                                          |
+| -------------------- | --------------- | -------- | -------------------------------------------------------------------- |
+| `name`               | string          | required | Name of the script and of its program.                               |
+| `runtimeInputs`      | list of package | `[]`     | Packages whose `bin` directories join `PATH`.                        |
+| `text`               | string          | `""`     | Body of the script.                                                  |
+| `environment`        | attrs           | `{}`     | Environment variables set before the script runs.                    |
+| `defaultEnvironment` | attrs           | `{}`     | Like `environment`, but only for variables that are not already set. |
+| `libraries`          | list of path    | `[]`     | Directories the script's `use` statements search in.                 |
 
 <!-- markdownlint-enable MD013 -->
 

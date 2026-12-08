@@ -8,6 +8,7 @@
           runtimeInputs ? [ ],
           text ? "",
           environment ? { },
+          defaultEnvironment ? { },
           libraries ? [ ],
         }:
         let
@@ -17,6 +18,12 @@
             final.lib.mapAttrsToList (
               key: value: "$env.${key} = ${builtins.toJSON (builtins.toString value)}"
             ) environment
+          );
+
+          defaultEnvironmentLines = builtins.concatStringsSep "\n    " (
+            final.lib.mapAttrsToList (
+              key: value: "$env.${key} = ($env.${key}? | default ${builtins.toJSON (builtins.toString value)})"
+            ) defaultEnvironment
           );
 
           libraryDirs = builtins.concatStringsSep " " (builtins.map (library: "r#'${library}'#") libraries);
@@ -33,6 +40,7 @@
                 ${path}
               ]
               ${environmentLines}
+              ${defaultEnvironmentLines}
             }
 
             ${text}
