@@ -35,7 +35,7 @@
           }
         ) { };
       in
-      final.lib.optionalAttrs final.stdenv.isLinux {
+      final.lib.optionalAttrs final.stdenv.hostPlatform.isLinux {
         mcp-server-filesystem-bwrap = package;
       };
   };

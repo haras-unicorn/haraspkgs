@@ -22,7 +22,7 @@
     value = {
       modules = [
         ({ pkgs, lib, ... }: {
-          packages = lib.optional pkgs.stdenv.isLinux (
+          packages = lib.optional pkgs.stdenv.hostPlatform.isLinux (
             pkgs.harasPackages.makeBubblewrapWrapper {
               name = "hello-wrapped";
               package = pkgs.hello;

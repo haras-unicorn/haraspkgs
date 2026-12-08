@@ -5,7 +5,7 @@
       modules = [
         ({ pkgs, ... }: {
           gitleaks = {
-            enable = pkgs.stdenv.isLinux;
+            enable = pkgs.stdenv.hostPlatform.isLinux;
             settings.title = "example";
           };
         })

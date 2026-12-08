@@ -245,7 +245,7 @@
           commandWithStdin = "${commandArgumentString}${stdinRedirect}";
 
           runLine =
-            if !prev.stdenv.isLinux then
+            if !prev.stdenv.hostPlatform.isLinux then
               ''
                 ${materializeLines}
                 ${commandWithStdin}
@@ -273,7 +273,7 @@
           runtimePackages = [
             flakeRoot
           ]
-          ++ lib.optional prev.stdenv.isLinux prev.bubblewrap
+          ++ lib.optional prev.stdenv.hostPlatform.isLinux prev.bubblewrap
           ++ runtimeInputs;
         in
         final.writeShellApplication {

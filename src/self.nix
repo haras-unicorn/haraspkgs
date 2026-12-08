@@ -619,7 +619,7 @@
               pkgs.markdown-link-check
             ];
             commands = ''
-              fd --glob '**/*.md' . -0 | xargs -0 -r markdown-link-check \
+              fd --glob '*.md' . -0 | xargs -0 -r markdown-link-check \
                 --config ${markdownLinkCheckConfig} \
                 --quiet
             '';
@@ -761,4 +761,12 @@
         };
       };
   };
+
+  perSystem =
+    { pkgs, ... }:
+    {
+      packages.docs = pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
+        mdbook build -d "$out" ${../docs}
+      '';
+    };
 }
