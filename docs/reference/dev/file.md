@@ -32,6 +32,10 @@ the path to `format.excludes`, so `dev format` leaves it alone. Source files are
 copied into the store and symlinked into the repository when the link is missing
 or points elsewhere; `executable` applies to that store file.
 
+Paths are relative to the flake root, found with `flake-root`, and not to the
+directory the shell was entered from. The hook changes directory only for its
+own work, so the shell stays where you started it.
+
 Generated ignore patterns are prepended to `file.".gitignore".text`; an explicit
 `.gitignore` text definition is appended after them. The generated `.gitignore`
 is excluded from its own pattern source to avoid a module-option cycle.

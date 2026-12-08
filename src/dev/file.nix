@@ -318,6 +318,17 @@
           ) linkFiles
         );
 
+        # NOTE: file paths are relative to the flake root, and the shell can
+        # be entered anywhere inside it. The parentheses run the text in a
+        # child shell, which keeps the directory of the caller and keeps the
+        # helper functions out of its environment.
+        inFlakeRoot = text: ''
+          (
+            cd "$(flake-root)" || exit 1
+            ${text}
+          )
+        '';
+
         ignoreText = builtins.concatStringsSep "\n" (
           lib.sortOn lib.id (
             builtins.map (file: "/${file.path}") (
@@ -411,26 +422,24 @@
           {
             file.".gitignore".text = lib.mkIf (ignoreText != "") (lib.mkBefore ignoreText);
 
-            packages = builtins.map ({ package, ... }: package) linkFiles ++ lib.optional needsYq pkgs.yq-go;
+            packages =
+              builtins.map ({ package, ... }: package) linkFiles
+              ++ lib.optional needsYq pkgs.yq-go
+              ++ [ pkgs.harasPackages.flake-root ];
 
             shellHook = lib.mkBefore (
               lib.optional (linkCalls != "") {
                 header = "linking";
-                text = ''
+                text = inFlakeRoot ''
                   ${linkFunction}
                   ${linkCalls}
-                  unset -f __haraspkgs_link_file
                 '';
               }
               ++ lib.optional (writeCalls != "") {
                 header = "writing";
-                text = ''
+                text = inFlakeRoot ''
                   ${writeFunctions}
                   ${writeCalls}
-                  unset -f __haraspkgs_write_file __haraspkgs_ensure_file \
-                    __haraspkgs_merge_partial __haraspkgs_write_partial \
-                    __haraspkgs_format_content
-                  unset __haraspkgs_merged __haraspkgs_formatted
                 '';
               }
             );

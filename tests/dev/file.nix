@@ -30,6 +30,33 @@
     };
   };
 
+  self.devTests.file-subdirectory = {
+    flake = true;
+    value = {
+      modules = [
+        (
+          { lib, ... }:
+          {
+            file = {
+              ".test/generated.txt".text = "generated";
+              ".test/linked.txt".source = ../fixtures/linked.txt;
+            };
+            shellHook = lib.mkOrder 100 ''
+              mkdir -p sub/dir
+              cd sub/dir
+            '';
+          }
+        )
+      ];
+      commands = [
+        ''test "$(basename "$PWD")" = dir''
+        ''test "$(cat "$(flake-root)/.test/generated.txt")" = generated''
+        ''test -L "$(flake-root)/.test/linked.txt"''
+        "test ! -e .test"
+      ];
+    };
+  };
+
   self.devTests.file-partial = {
     flake = true;
     value = {
