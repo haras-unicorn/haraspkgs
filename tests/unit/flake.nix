@@ -60,7 +60,7 @@ let
             name = "example-dev-shell";
             packages =
               [ pkgs.hello ]
-              ++ pkgs.lib.optional pkgs.stdenv.isLinux (
+              ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux (
                 pkgs.harasPackages.makeBubblewrapWrapper {
                   name = "hello-wrapped";
                   package = pkgs.hello;
@@ -86,7 +86,7 @@ let
               enable = true;
               ignore.patterns = "*.log";
               attributes = "*.nix text";
-              hooks = pkgs.lib.optionalAttrs pkgs.stdenv.isLinux {
+              hooks = pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
                 pre-commit.commands = "echo hook";
               };
             };
@@ -469,7 +469,7 @@ in
           };
         };
       }
-      // lib.optionalAttrs pkgs.stdenv.isLinux {
+      // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
         test-nixos-test-check = {
           expr = outputs.checks.${system} ? nixos-test-example;
           expected = true;

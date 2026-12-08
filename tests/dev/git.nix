@@ -29,7 +29,7 @@
         ({ pkgs, lib, ... }: {
           git = {
             enable = true;
-            hooks = lib.optionalAttrs pkgs.stdenv.isLinux {
+            hooks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
               pre-commit.commands = "printf hook > hook.txt";
             };
           };
