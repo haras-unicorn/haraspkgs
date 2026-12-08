@@ -342,6 +342,7 @@ in
         "check"
         "cli"
         "code-of-conduct"
+        "contributing"
         "editorconfig"
         "file"
         "git"

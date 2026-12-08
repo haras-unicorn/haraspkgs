@@ -44,8 +44,9 @@ use the [how-to guides](guides/adoption.md) while working, and consult the
   folder. Pure library helpers are tested in `tests/unit/`; shared mechanics
   stay in the top-level dev pages and `tests/unit/dev.nix`.
 - **Repository files are generated.** Dev modules own `.gitignore`,
-  `.gitattributes`, `.github/workflows/*.yaml`, `LICENSE.md`, and
-  `CODE_OF_CONDUCT.md`; committed copies are mirrors. Tool configuration such as
-  EditorConfig is delivered through bwrap files instead of committed files.
+  `.gitattributes`, `.github/workflows/*.yaml`, `LICENSE.md`,
+  `CODE_OF_CONDUCT.md`, and `CONTRIBUTING.md`; committed copies are mirrors.
+  Tool configuration such as EditorConfig is delivered through bwrap files
+  instead of committed files.
 - **Systems come from flake-parts.** `haraspkgs` defaults the normal `systems`
   option; there is no separate `self.systems` option.

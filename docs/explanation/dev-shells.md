@@ -38,6 +38,7 @@ no `flake.devShells`.
 - [Direnv module](dev/direnv.md)
 - [License module](dev/license.md)
 - [Code of conduct module](dev/code-of-conduct.md)
+- [Contributing module](dev/contributing.md)
 - [Check module](dev/check.md)
 - [Format module](dev/format.md)
 - [CLI module](dev/cli.md)
