@@ -78,7 +78,6 @@
             strataSrc,
 
             lib,
-            stdenv,
             cmake,
             ninja,
             autoAddDriverRunpath,
@@ -136,7 +135,7 @@
 
             visionFlagsShell = lib.escapeShellArgs visionFlags;
           in
-          stdenv.mkDerivation {
+          cuda.backendStdenv.mkDerivation {
             pname = "strata-engine";
             inherit version;
 
@@ -202,7 +201,6 @@
             strataSrc,
 
             lib,
-            stdenv,
             cmake,
             ninja,
             autoAddDriverRunpath,
@@ -228,7 +226,7 @@
             ++ lib.optional (march != "") "-DCMAKE_C_FLAGS=-march=${march}"
             ++ cudaCmakeFlags cuda;
           in
-          stdenv.mkDerivation {
+          cuda.backendStdenv.mkDerivation {
             pname = "strata-q4-lite";
             inherit version;
 
@@ -305,6 +303,11 @@
 
               cp -r terminal/{data,serve,strata_cli,strata_control,tools} $share/
               cp -r engine/third_party/strata-gguf-py $share/third_party/
+
+              # The server only passes pictures to a `strata-q4-lite` that Strata's
+              # own updater installed. Ours is built from the same release.
+              substituteInPlace $share/strata_control/qwen4_family.py \
+                --replace-fail '"mtp": True, "vision": False' '"mtp": True, "vision": True'
 
               runHook postInstall
             '';
@@ -475,7 +478,7 @@
                 writeShellApplication,
                 model,
 
-                contextTokens ? 131072,
+                contextTokens ? 262144,
               }:
               let
                 config = writeText "strata-${model.modelName}.json" (
@@ -490,6 +493,8 @@
                       "${model}/${model.weights}"
                       "--ple-gguf"
                       "${model}/${model.ple}"
+                      "--vision"
+                      "${model}/${model.vision}"
                       "--max-ctx"
                       (builtins.toString contextTokens)
                     ];
