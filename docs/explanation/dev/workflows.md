@@ -22,8 +22,8 @@ the runner step, and the installable build.
 The runner step is not an option because every repository built on haraspkgs
 wants it: unprivileged user namespaces let builds run containers, and the step
 costs seconds. It sits before the installable build so that build can already
-use them. KVM has no step of its own, because `install-nix-action` enables it
-on runners that have it and carries on without it on those that do not.
+use them. KVM has no step of its own, because `install-nix-action` enables it on
+runners that have it and carries on without it on those that do not.
 
 ## Drift
 
