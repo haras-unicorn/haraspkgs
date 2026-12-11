@@ -72,6 +72,11 @@ Common Nix library and packages I use across my repositories.
 - **Package overlays define packages, not builders.** `src/packages/*` should
   expose derivations (for example `llama-cpp-convert`). Do not expose
   `mkPackage`-style helpers from these overlays.
+- **Packages are configurable and defensive.** A package that runs a command
+  takes `extraArgs`, and its hardcoded values are `callPackage` arguments. A
+  package that takes a swappable input, such as a model, keeps working when the
+  input lacks an optional part: it leaves that part out. A missing required part
+  fails with a message that names the argument to pass instead.
 - **The shell overlay lives in `src/overlays/shell.nix`.** It is a normal
   `flake = true` overlay for now, so `makeBubblewrapWrapper` is also part of the
   flake's own `pkgs`. `src/overlays/dev.nix` extends the evaluated shell `pkgs`
