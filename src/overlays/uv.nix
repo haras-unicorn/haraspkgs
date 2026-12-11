@@ -1,5 +1,6 @@
 {
   self.overlays.overlays.uv = {
+    flake = true;
     value =
       final: prev:
       let

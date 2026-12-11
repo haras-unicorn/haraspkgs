@@ -69,6 +69,9 @@ assertion error.
   flake overlays under the namespace. Only names that these overlays define are
   listed, including those of their `deps`. A `flake = false` overlay that no
   exported overlay depends on stays out.
+- `legacyPackages.<system>` holds everything those same overlays define,
+  helpers that are not packages included, without the namespace. For example,
+  `legacyPackages.<system>.writeNushellApplication` in this flake.
 - `self.lib.<system>.overlays` contains the composed `packages` and `other`
   values of the `self = true` overlays.
 - `self.lib.pkgs.overlays` receives the namespace overlay built from

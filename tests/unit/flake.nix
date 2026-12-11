@@ -51,6 +51,7 @@ let
         flake = true;
         deps = [ "dependency" ];
         value = final: _prev: {
+          greet = name: "hello ''${name}";
           hello = final.runCommand "hello" {
             meta = {
               description = "hello";
@@ -456,6 +457,19 @@ in
           expected = {
             package = false;
             app = false;
+          };
+        };
+
+        test-legacy-packages = {
+          expr = {
+            package = downstreamOutputs.legacyPackages.${system} ? hello;
+            helper = downstreamOutputs.legacyPackages.${system}.greet "you";
+            private = downstreamOutputs.legacyPackages.${system} ? private;
+          };
+          expected = {
+            package = true;
+            helper = "hello you";
+            private = false;
           };
         };
 

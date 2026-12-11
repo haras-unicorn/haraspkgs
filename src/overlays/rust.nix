@@ -1,5 +1,6 @@
 {
   self.overlays.overlays.rust = {
+    flake = true;
     value =
       final: prev:
       let

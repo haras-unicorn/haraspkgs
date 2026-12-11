@@ -169,24 +169,29 @@ let
             selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
           );
 
-          perSystem = { system, pkgs, ... }: {
-            _module.args.selfLib =
-              lib.recursiveUpdate
-                (selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-                  selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
-                ))
-                (
-                  selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-                    selfLib.lib.filterAttrsRecursiveByKey "self" true (config.self.lib.${system} or { })
-                  )
-                );
+          perSystem =
+            { system, pkgs, ... }:
+            let
+              exported = selfLib.overlays.makeOverlayResult pkgs overlays.namespace [
+                config.flake.overlays.default
+              ];
+            in
+            {
+              _module.args.selfLib =
+                lib.recursiveUpdate
+                  (selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
+                    selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
+                  ))
+                  (
+                    selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
+                      selfLib.lib.filterAttrsRecursiveByKey "self" true (config.self.lib.${system} or { })
+                    )
+                  );
 
-            inherit
-              (selfLib.overlays.makeOverlayResult pkgs overlays.namespace [ config.flake.overlays.default ])
-              packages
-              apps
-              ;
-          };
+              inherit (exported) packages apps;
+
+              legacyPackages = exported.packages // exported.other;
+            };
         };
     };
 
