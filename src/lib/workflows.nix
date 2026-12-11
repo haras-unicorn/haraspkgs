@@ -31,19 +31,10 @@
           };
         };
 
-        # Builds that need uid-range run VMs and containers, which need these
-        # two settings on the runner. The user namespace setting only exists
-        # on runners with the Ubuntu AppArmor restriction.
+        # Builds that need uid-range run containers, which need this setting on
+        # the runner. It only exists on runners with the Ubuntu AppArmor
+        # restriction. KVM is enabled by `install-nix-action` itself.
         runnerSteps = lib.optionals (workflow.installNix or true) [
-          {
-            name = "Enable KVM";
-            "if" = "runner.os == 'Linux'";
-            run = ''
-              echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-              sudo udevadm control --reload-rules
-              sudo udevadm trigger --name-match=kvm
-            '';
-          }
           {
             name = "Allow unprivileged user namespaces";
             "if" = "runner.os == 'Linux'";

@@ -124,7 +124,7 @@ Builds that ask for `uid-range` only run where the Nix daemon allows them. Set
 `experimental-features = auto-allocate-uids cgroups`,
 `auto-allocate-uids = true` and `extra-system-features = uid-range` in
 `nix.conf`. Workflows rendered by the `workflows` module do this on the runner
-for you, and they also enable KVM and unprivileged user namespaces.
+for you, and they also allow unprivileged user namespaces.
 
 ## Related
 

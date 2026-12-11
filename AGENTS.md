@@ -204,12 +204,13 @@ Common Nix library and packages I use across my repositories.
   `check.checks.<name>.podman.{enable,images}` (the `dev` overlay's `makeCheck`
   and `makeCheckCommands`) and per dev test with
   `devTests.<name>.podman.enable`, which only adds `uid-range`.
-- **GitHub runners always get KVM and unprivileged user namespaces.** The
-  `workflows` module renders two runner steps (`Enable KVM` and
-  `Allow unprivileged user namespaces`) right after the Cachix step of every
-  workflow with `installNix` on. They are guarded for Linux runners, have no
-  options, and the default `installNixExtraConfig` enables `auto-allocate-uids`
-  and `cgroups`.
+- **GitHub runners always get unprivileged user namespaces.** The `workflows`
+  module renders the `Allow unprivileged user namespaces` step right after the
+  Cachix step of every workflow with `installNix` on. It is guarded for Linux
+  runners and has no options, and the default `installNixExtraConfig` enables
+  `auto-allocate-uids` and `cgroups`. Do not add a KVM step:
+  `install-nix-action` enables KVM itself and tolerates runners without it,
+  while our own step failed the job on `ubuntu-24.04-arm`.
 - **Workflows with container checks build one derivation at a time.**
   `workflows.<name>.maxJobs` defaults to `1` when an enabled
   `check.checks.<name>.podman.enable` is in the same shell. It reads only that

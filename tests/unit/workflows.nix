@@ -101,10 +101,9 @@
           before =
             first: second: builtins.stringLength (position first) < builtins.stringLength (position second);
         in
-        lib.hasInfix "99-kvm4all.rules" yaml
-        && lib.hasInfix "apparmor_restrict_unprivileged_userns=0" yaml
+        lib.hasInfix "apparmor_restrict_unprivileged_userns=0" yaml
         && lib.hasInfix "runner.os == 'Linux'" yaml
-        && before "cachix-action" "99-kvm4all.rules"
+        && before "cachix-action" "apparmor_restrict_unprivileged_userns=0"
         && before "apparmor_restrict_unprivileged_userns=0" "nix build";
       expected = true;
     };
@@ -118,7 +117,7 @@
             cachix = null;
           };
         in
-        !(lib.hasInfix "kvm" yaml) && !(lib.hasInfix "apparmor" yaml);
+        !(lib.hasInfix "apparmor" yaml);
       expected = true;
     };
 
