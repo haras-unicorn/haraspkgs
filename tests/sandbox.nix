@@ -1,3 +1,5 @@
+{ selfLib, ... }:
+
 {
   perSystem =
     { pkgs, lib, ... }:
@@ -28,6 +30,77 @@
             bubblewrap.bind.rw = [ (sloth.concat' sloth.homeDir "/shared") ];
           };
       };
+
+      appLauncher = selfLib.nixpak.makeAppLauncher {
+        inherit pkgs;
+        package = pkgs.bash;
+        modules = [
+          (
+            { sloth, ... }:
+            {
+              bubblewrap.bind.ro = [ (sloth.concat' sloth.homeDir "/extra") ];
+            }
+          )
+        ];
+      };
+
+      app = pkgs.writeShellScriptBin "run-app" ''
+        exec ${lib.getExe appLauncher} \
+          --bind "$HOME/data" "$HOME/data" \
+          --ro-bind "$HOME/documents" "$HOME/documents" \
+          -- "$@"
+      '';
+
+      # Runs on a session bus with a stand-in for the desktop portal and one
+      # other service.
+      appSession = pkgs.writeShellScript "app-session" ''
+        set -eu
+        fail() {
+          echo "$1" >&2
+          exit 1
+        }
+
+        call() {
+          dbus-send --session --print-reply --reply-timeout=5000 --dest="$1" \
+            /org/freedesktop/portal/desktop "$2"
+        }
+
+        call_inside() {
+          run-app -c '${lib.getExe' pkgs.dbus "dbus-send"} --session \
+            --print-reply --reply-timeout=5000 --dest="$0" \
+            /org/freedesktop/portal/desktop "$1"' "$1" "$2"
+        }
+
+        portal=org.freedesktop.portal.Desktop
+        other=org.example.Other
+        open=org.freedesktop.portal.FileChooser.OpenFile
+        screenshot=org.freedesktop.portal.Screenshot.Screenshot
+
+        dbus-test-tool echo --name="$portal" &
+        dbus-test-tool echo --name="$other" &
+        until call "$portal" "$screenshot" && call "$other" "$open"; do
+          sleep 0.1
+        done
+
+        call_inside "$portal" "$open" || fail "the file chooser is blocked"
+        if call_inside "$portal" "$screenshot"; then
+          fail "another portal is open"
+        fi
+        if call_inside "$other" "$open"; then
+          fail "another service is open"
+        fi
+
+        run-app -c 'test ! -e "$HOME/secret"' || fail "home is not empty"
+        run-app -c 'test -z "''${SECRET:-}"' || fail "the environment leaks"
+        run-app -c 'test ! -e "$XDG_RUNTIME_DIR/secret"' \
+          || fail "the runtime directory is shared"
+        run-app -c 'echo kept > "$HOME/data/file"'
+        grep -qx kept "$HOME/data/file" || fail "data is not kept"
+        if run-app -c 'echo changed > "$HOME/documents/file"'; then
+          fail "a read-only directory is writable"
+        fi
+        run-app -c 'test -d "$HOME/extra"' || fail "the module is ignored"
+      '';
 
       # Wrappers skip the sandbox inside a Nix build, so this hides that it is
       # one.
@@ -93,6 +166,20 @@
               run-local -c 'exit 3' || status=$?
               test "$status" -eq 3 || fail "the exit status is lost"
             '';
+
+        sandbox-app = sandboxCheck "sandbox-app" [ app pkgs.dbus ] ''
+          export HOME="$PWD/home"
+          export XDG_RUNTIME_DIR=/tmp/runtime
+          export SECRET=secret
+          mkdir -p "$HOME/data" "$HOME/documents" "$HOME/extra"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          echo secret > "$HOME/secret"
+          touch "$XDG_RUNTIME_DIR/secret"
+
+          dbus-run-session \
+            --config-file=${pkgs.dbus}/share/dbus-1/session.conf \
+            -- ${appSession}
+        '';
 
         sandbox-mcp = sandboxCheck "sandbox-mcp" [ pkgs.harasPackages.mcp-server-filesystem-bwrap ] ''
           FS_BASE_DIR="$PWD/served" mcp-server-filesystem-bwrap </dev/null \

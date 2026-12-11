@@ -92,6 +92,11 @@ Common Nix library and packages I use across my repositories.
   override with a nixpak module (`nixpakModule`), never with raw `bwrap`
   arguments. `makeBubblewrapWrapper` takes `network = true` to select the
   network profile.
+- **Programs with a window use `self.lib.nixpak.makeAppLauncher`.** Its `app`
+  profile starts with an empty home, runtime directory and environment, and
+  allows nothing on D-Bus but the file chooser portal. Do not widen D-Bus
+  without a reason: the session bus can start services outside any sandbox.
+  Sandboxed variants of packages are separate `<name>-bwrap` packages.
 - **Run-time mounts go in front of nixpak's.** nixpak orders mounts by kind and
   has no overlays, so the launcher passes the arguments before `--` to a script
   that nixpak runs as `bwrap`. Mounts that depend on order or are only known at
