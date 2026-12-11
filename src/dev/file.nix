@@ -117,7 +117,7 @@
             scratch="$(mktemp -d "$base/format.XXXXXX")" || return 1
             __haraspkgs_formatted="$(
               printf '%s' "$content" |
-                ${selfLib.bwrap.scratchVariable}="$scratch" TMPDIR="$scratch" \
+                ${selfLib.nixpak.scratchVariable}="$scratch" TMPDIR="$scratch" \
                   "$formatter" --quiet --stdin "$path" &&
                 printf x
             )"

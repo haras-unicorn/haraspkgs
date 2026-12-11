@@ -15,7 +15,7 @@
           files ? { },
           runtimeInputs ? [ ],
           network ? false,
-          bwrapArgs ? [ ],
+          nixpakModule ? { },
         }:
         let
           lib = prev.lib;
@@ -186,9 +186,18 @@
             trap cleanup_files EXIT
           '';
 
-          baseArguments = builtins.map quote (if network then selfLib.bwrap.network else selfLib.bwrap.local);
+          profile = if network then selfLib.nixpak.modules.network else selfLib.nixpak.modules.local;
 
-          defaultArguments = baseArguments ++ [
+          launcher = selfLib.nixpak.makeLauncher {
+            pkgs = final;
+            inherit package;
+            modules = [
+              profile
+              nixpakModule
+            ];
+          };
+
+          defaultArguments = [
             (quote "--ro-bind-try")
             (quote "/nix")
             (quote "/nix")
@@ -225,24 +234,17 @@
 
           stdinRedirect = if stdin == null then "" else " < ${quote (toString stdin)}";
 
-          bwrapArguments =
-            defaultArguments
-            ++ rootArguments
-            ++ homeBindArguments
-            ++ repoBoundArguments
-            ++ builtins.map quote bwrapArgs;
+          bwrapArguments = defaultArguments ++ rootArguments ++ homeBindArguments ++ repoBoundArguments;
 
           bwrapArgumentString = lib.concatStringsSep " " bwrapArguments;
 
-          commandArguments = [
-            (quote (lib.getExe package))
-          ]
-          ++ builtins.map quote arguments
-          ++ [ "\"$@\"" ];
+          commandArguments = builtins.map quote arguments ++ [ "\"$@\"" ];
 
           commandArgumentString = lib.concatStringsSep " " commandArguments;
 
-          commandWithStdin = "${commandArgumentString}${stdinRedirect}";
+          commandWithStdin = "${quote (lib.getExe package)} ${commandArgumentString}${stdinRedirect}";
+
+          sandboxedArgumentsWithStdin = "${commandArgumentString}${stdinRedirect}";
 
           runLine =
             if !prev.stdenv.hostPlatform.isLinux then
@@ -258,23 +260,19 @@
                 else
                   ${stageSetup}
                   ${homePrepareLines}
-                  scratch="''${${selfLib.bwrap.scratchVariable}:-}"
+                  scratch="''${${selfLib.nixpak.scratchVariable}:-}"
                   scratchArguments=()
                   if [ -n "$scratch" ]; then
                     scratchArguments=(--bind "$scratch" "$scratch")
                   fi
-                  bwrap \
+                  ${lib.getExe launcher} \
                     ${bwrapArgumentString} \
                     "''${scratchArguments[@]}" \
-                    ${commandWithStdin}
+                    -- ${sandboxedArgumentsWithStdin}
                 fi
               '';
 
-          runtimePackages = [
-            flakeRoot
-          ]
-          ++ lib.optional prev.stdenv.hostPlatform.isLinux prev.bubblewrap
-          ++ runtimeInputs;
+          runtimePackages = [ flakeRoot ] ++ runtimeInputs;
         in
         final.writeShellApplication {
           inherit name;

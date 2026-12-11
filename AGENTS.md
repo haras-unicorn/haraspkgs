@@ -86,10 +86,18 @@ Common Nix library and packages I use across my repositories.
   wrapper files win. In `NIX_BUILD_TOP` and on non-Linux the wrapper writes the
   files into the checkout, runs the command directly, and still cleans up, so
   wrapper tests can stay `flake = true`.
-- **Shared bwrap profiles live in `src/lib/bwrap.nix`.** Use
-  `self.lib.bwrap.local` for no-network sandboxes and `self.lib.bwrap.network`
-  when the wrapped command needs the host network. `makeBubblewrapWrapper` takes
-  `network = true` to select the network profile.
+- **Sandboxes are made with nixpak, through `src/lib/nixpak/`.** Use
+  `self.lib.nixpak.makeLauncher` with the `self.lib.nixpak.modules.local`
+  profile, or `.network` when the command needs the host network. Callers
+  override with a nixpak module (`nixpakModule`), never with raw `bwrap`
+  arguments. `makeBubblewrapWrapper` takes `network = true` to select the
+  network profile.
+- **Run-time mounts go in front of nixpak's.** nixpak orders mounts by kind and
+  has no overlays, so the launcher passes the arguments before `--` to a script
+  that nixpak runs as `bwrap`. Mounts that depend on order or are only known at
+  run time (`/tmp`, `$HOME`, the project root) go there; everything else goes in
+  a module. `tests/sandbox.nix` runs real sandboxes inside a Nix build, which
+  wrappers skip unless `NIX_BUILD_TOP` is unset.
 - **Provider overlays are captured on `selfLib.overlays`.** The base module in
   `src/flake/default.nix` defines the overlay options and composes the
   provider-facing overlays, so `selfLib.overlays.overlays` and

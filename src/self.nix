@@ -174,6 +174,11 @@
             "nixfmt"
             "nixos"
             "nixpkgs"
+            "nixpak"
+            "dbus"
+            "Pgid"
+            "sandboxed"
+            "unsetenv"
             "nspawn"
             "nsswitch"
             "nvidiactl"
@@ -395,6 +400,9 @@
         hxWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "hx";
           package = pkgs.helix;
+          # NOTE: an editor stops when it reads the terminal from another process
+          # group
+          nixpakModule.bubblewrap.sharePgid = true;
           files = {
             "~/.cache/helix" = {
               mode = "rw";
