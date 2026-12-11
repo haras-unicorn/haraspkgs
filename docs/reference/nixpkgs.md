@@ -36,8 +36,9 @@ predicate is present.
 
 ## Overlays
 
-`self.nixpkgs.overlays` is appended after the flake's composed namespace
-overlay:
+The package set applies, in this order, the exported haraspkgs overlay (unless
+[`haraspkgsOverlay`](mkflake.md#arguments) is `false`), the flake's own composed
+namespace overlay, and `self.nixpkgs.overlays`:
 
 ```nix
 {

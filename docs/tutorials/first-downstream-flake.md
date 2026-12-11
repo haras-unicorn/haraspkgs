@@ -48,7 +48,7 @@ Create `src/default.nix`:
 
 The `value` attribute holds the overlay function and `flake = true` exports it
 to the flake outputs. `haraspkgs` composes it with the other overlays and
-applies the default `harasPackages` namespace.
+applies the default `selfPackages` namespace.
 
 ## 3. Check it
 
@@ -59,7 +59,7 @@ nix build .#hello
 ```
 
 The overlay is namespaced, so the package is available as
-`pkgs.harasPackages.hello` inside modules and as a flake package.
+`pkgs.selfPackages.hello` inside modules and as a flake package.
 
 ## Next steps
 

@@ -20,13 +20,33 @@ configured namespace.
 ```
 
 Write un-namespaced attributes inside the overlay; `haraspkgs` applies the
-namespace after composition. The default namespace is `harasPackages`, so the
-package is `pkgs.harasPackages.my-tool`. The overlay name defaults to the
+namespace after composition. The default namespace is `selfPackages`, so the
+package is `pkgs.selfPackages.my-tool`. The overlay name defaults to the
 attribute name and `deps` defaults to `[]`.
 
 Set `flake = true` to export the overlay through `flake.overlays` and derive
 `packages` and `apps`. Set `self = false` to keep the overlay out of the
 `self.lib.<system>.overlays` package set.
+
+## Use the haraspkgs packages
+
+A downstream flake gets the exported haraspkgs overlay in its package set, so
+`pkgs.harasPackages` works without any setup. It is applied before your own
+overlays, so yours can use `final.harasPackages`. It does not add anything to
+your `packages` or `apps`.
+
+Turn it off with an argument to `makeFlake`:
+
+```nix
+haraspkgs.lib.makeFlake {
+  inherit inputs;
+  modules = [ ./src ];
+  haraspkgsOverlay = false;
+}
+```
+
+Dev shells still get `harasPackages.makeBubblewrapWrapper` and
+`harasPackages.flake-root`, which the shared dev modules need.
 
 ## Dependencies
 

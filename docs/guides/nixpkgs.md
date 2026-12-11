@@ -31,8 +31,8 @@ flake only needs to provide the `nixpkgs` input; `haraspkgs` imports it.
 }
 ```
 
-The flake's composed namespace overlay is applied first, so additional overlays
-can use `final.harasPackages`.
+The haraspkgs overlay and the flake's own composed overlay are applied first, so
+additional overlays can use `final.harasPackages` and `final.selfPackages`.
 
 ## Related
 

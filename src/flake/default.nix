@@ -133,6 +133,9 @@ let
                 selfLib.lib.filterAttrsByKey "self" true
               );
               nixpkgs = config.self.lib.overlays.overlays.default;
+              flake = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
+                selfLib.lib.filterAttrsByKey "flake" false
+              );
             };
           }
           // lib.genAttrs config.systems (system: {
@@ -161,32 +164,35 @@ let
               default.imports = builtins.attrValues exportedModules;
             };
 
-          flake.overlays = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
-            selfLib.lib.filterAttrsByKey "flake" false
-          );
+          flake.overlays = config.self.lib.overlays.flake;
 
           _module.args.selfLib = selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
             selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
           );
 
-          perSystem = { system, pkgs, ... }: {
-            _module.args.selfLib =
-              lib.recursiveUpdate
-                (selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-                  selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
-                ))
-                (
-                  selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-                    selfLib.lib.filterAttrsRecursiveByKey "self" true (config.self.lib.${system} or { })
-                  )
-                );
+          perSystem =
+            { system, pkgs, ... }:
+            let
+              flakeResult = selfLib.overlays.makeOverlayResult pkgs overlays.namespace [
+                config.flake.overlays.default
+              ];
+            in
+            {
+              _module.args.selfLib =
+                lib.recursiveUpdate
+                  (selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
+                    selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
+                  ))
+                  (
+                    selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
+                      selfLib.lib.filterAttrsRecursiveByKey "self" true (config.self.lib.${system} or { })
+                    )
+                  );
 
-            inherit
-              (selfLib.overlays.makeOverlayResult pkgs overlays.namespace [ config.flake.overlays.default ])
-              packages
-              apps
-              ;
-          };
+              inherit (flakeResult) packages apps;
+
+              legacyPackages = flakeResult.packages // flakeResult.other;
+            };
         };
     };
 
@@ -197,6 +203,7 @@ let
       specialArgs ? { },
       flake-parts ? (if inputs ? flake-parts then inputs.flake-parts else selfLib.lib.inputs.flake-parts),
       import-tree ? (if inputs ? import-tree then inputs.import-tree else selfLib.lib.inputs.import-tree),
+      haraspkgsOverlay ? true,
       ...
     }@attrs:
     let
@@ -210,13 +217,17 @@ let
       args =
         lib.recursiveUpdate
           {
-            specialArgs = { inherit modulePaths; };
+            specialArgs = {
+              inherit modulePaths;
+              __haraspkgsOverlay = haraspkgsOverlay;
+            };
           }
           (
             builtins.removeAttrs attrs [
               "modules"
               "flake-parts"
               "import-tree"
+              "haraspkgsOverlay"
             ]
           );
 

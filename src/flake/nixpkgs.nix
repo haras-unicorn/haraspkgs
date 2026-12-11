@@ -9,6 +9,7 @@
         lib,
         inputs,
         config,
+        specialArgs,
         ...
       }:
       {
@@ -37,11 +38,11 @@
                 home-manager =
                   if inputs ? home-manager then inputs.home-manager else selfLib.lib.inputs.home-manager;
                 config = selfLib.nixpkgs.makeConfig cfg.config;
-                overlays = [
-                  config.self.lib.overlays.nixpkgs
-                ]
-                ++ cfg.overlays
-                ++ selfLib.nixpkgs.extraOverlays;
+                overlays =
+                  lib.optional (specialArgs.__haraspkgsOverlay or true) selfLib.overlays.flake.default
+                  ++ [ config.self.lib.overlays.nixpkgs ]
+                  ++ cfg.overlays
+                  ++ selfLib.nixpkgs.extraOverlays;
 
                 makePkgs =
                   let

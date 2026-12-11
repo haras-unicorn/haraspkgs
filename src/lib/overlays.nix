@@ -140,7 +140,12 @@
       makeOverlayResult =
         pkgs: namespace: overlays:
         let
-          result = (pkgs.appendOverlays overlays).${namespace};
+          extended = pkgs.appendOverlays overlays;
+          # Applied to a package set without the namespace, the overlays yield
+          # only the names they define themselves. The namespace of `extended`
+          # also holds what was there before, such as private overlays.
+          defined = lib.composeManyExtensions overlays extended (builtins.removeAttrs pkgs [ namespace ]);
+          result = builtins.intersectAttrs (defined.${namespace} or { }) (extended.${namespace} or { });
           packages = lib.filterAttrs (_: lib.isDerivation) result;
           other = lib.filterAttrs (_: value: !(lib.isDerivation value)) result;
         in

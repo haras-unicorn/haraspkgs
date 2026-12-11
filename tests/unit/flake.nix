@@ -35,9 +35,24 @@ let
         };
       };
 
+      self.overlays.overlays.dependency = {
+        value = final: _prev: {
+          dependency = final.hello;
+        };
+      };
+
+      self.overlays.overlays.private = {
+        value = final: _prev: {
+          private = final.hello;
+        };
+      };
+
       self.overlays.overlays.hello = {
         flake = true;
+        deps = [ "dependency" ];
         value = final: _prev: {
+          greet = name: "hello ''${name}";
+          seesHaraspkgs = final ? harasPackages.writeNushellApplication;
           hello = final.runCommand "hello" {
             meta = {
               description = "hello";
@@ -213,6 +228,12 @@ let
   downstreamOutputs = selfLib.lib.makeFlake {
     inherit inputs;
     modules = [ fixture ];
+  };
+
+  optedOutOutputs = selfLib.lib.makeFlake {
+    inherit inputs;
+    modules = [ fixture ];
+    haraspkgsOverlay = false;
   };
 
   minimalOutputs = selfLib.lib.makeFlake {
@@ -422,6 +443,51 @@ in
         test-downstream-only-overlay-app = {
           expr = downstreamOutputs.apps.${system} ? hello;
           expected = true;
+        };
+
+        test-overlay-dependency-listed = {
+          expr = {
+            package = downstreamOutputs.packages.${system} ? dependency;
+            app = downstreamOutputs.apps.${system} ? dependency;
+          };
+          expected = {
+            package = true;
+            app = true;
+          };
+        };
+
+        test-private-overlay-not-listed = {
+          expr = {
+            package = downstreamOutputs.packages.${system} ? private;
+            app = downstreamOutputs.apps.${system} ? private;
+          };
+          expected = {
+            package = false;
+            app = false;
+          };
+        };
+
+        test-legacy-packages = {
+          expr = {
+            package = downstreamOutputs.legacyPackages.${system} ? hello;
+            helper = downstreamOutputs.legacyPackages.${system}.greet "you";
+            private = downstreamOutputs.legacyPackages.${system} ? private;
+          };
+          expected = {
+            package = true;
+            helper = "hello you";
+            private = false;
+          };
+        };
+
+        test-haraspkgs-overlay-default = {
+          expr = downstreamOutputs.legacyPackages.${system}.seesHaraspkgs;
+          expected = true;
+        };
+
+        test-haraspkgs-overlay-opt-out = {
+          expr = optedOutOutputs.legacyPackages.${system}.seesHaraspkgs;
+          expected = false;
         };
 
         test-downstream-only-dev-shell = {

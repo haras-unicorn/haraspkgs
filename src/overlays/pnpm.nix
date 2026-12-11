@@ -1,5 +1,6 @@
 {
   self.overlays.overlays.pnpm = {
+    flake = true;
     value =
       final: prev:
       let
