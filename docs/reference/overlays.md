@@ -21,7 +21,7 @@ a dependency graph and can feed `self`, the flake outputs, or both.
 
 The overlay function writes un-namespaced attributes. `haraspkgs` applies the
 configured namespace after composition, so the package becomes
-`pkgs.harasPackages.hello` and `packages.<system>.hello`.
+`pkgs.selfPackages.hello` and `packages.<system>.hello`.
 
 ## Options
 
@@ -69,8 +69,8 @@ assertion error.
   flake overlays under the namespace. Only names that these overlays define are
   listed, including those of their `deps`. A `flake = false` overlay that no
   exported overlay depends on stays out.
-- `legacyPackages.<system>` holds everything those same overlays define,
-  helpers that are not packages included, without the namespace. For example,
+- `legacyPackages.<system>` holds everything those same overlays define, helpers
+  that are not packages included, without the namespace. For example,
   `legacyPackages.<system>.writeNushellApplication` in this flake.
 - `self.lib.<system>.overlays` contains the composed `packages` and `other`
   values of the `self = true` overlays.

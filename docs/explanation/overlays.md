@@ -16,9 +16,9 @@ evaluation instead of producing a package set with a silently missing attribute.
 
 ## The namespace
 
-Overlay values write un-namespaced attributes (`foo`, not `harasPackages.foo`).
+Overlay values write un-namespaced attributes (`foo`, not `selfPackages.foo`).
 After composing, `haraspkgs` wraps the result in the configured namespace. That
-gives one predictable attribute set (`pkgs.harasPackages`) and avoids scattering
+gives one predictable attribute set (`pkgs.selfPackages`) and avoids scattering
 project-specific packages across the top-level package set. It also lets the
 same composed result become `packages` and `apps` without repeating the overlay
 order.
@@ -35,8 +35,8 @@ dependency is not exported itself, because an overlay cannot run without them.
 The base module exposes the composed namespace overlay as
 `self.lib.overlays.nixpkgs`. That keeps `perSystem` modules, dev shells, and the
 exported packages on the same package set. The cost is that consumers use
-`pkgs.harasPackages.foo`; the graph is not a package manager and does not
-resolve versions.
+`pkgs.selfPackages.foo`; the graph is not a package manager and does not resolve
+versions.
 
 ## The shell overlay
 

@@ -52,6 +52,7 @@ let
         deps = [ "dependency" ];
         value = final: _prev: {
           greet = name: "hello ''${name}";
+          seesHaraspkgs = final ? harasPackages.writeNushellApplication;
           hello = final.runCommand "hello" {
             meta = {
               description = "hello";
@@ -227,6 +228,12 @@ let
   downstreamOutputs = selfLib.lib.makeFlake {
     inherit inputs;
     modules = [ fixture ];
+  };
+
+  optedOutOutputs = selfLib.lib.makeFlake {
+    inherit inputs;
+    modules = [ fixture ];
+    haraspkgsOverlay = false;
   };
 
   minimalOutputs = selfLib.lib.makeFlake {
@@ -471,6 +478,16 @@ in
             helper = "hello you";
             private = false;
           };
+        };
+
+        test-haraspkgs-overlay-default = {
+          expr = downstreamOutputs.legacyPackages.${system}.seesHaraspkgs;
+          expected = true;
+        };
+
+        test-haraspkgs-overlay-opt-out = {
+          expr = optedOutOutputs.legacyPackages.${system}.seesHaraspkgs;
+          expected = false;
         };
 
         test-downstream-only-dev-shell = {

@@ -14,12 +14,13 @@ haraspkgs.lib.makeFlake {
 
 <!-- markdownlint-disable MD013 -->
 
-| Argument      | Type            | Description                                                      |
-| ------------- | --------------- | ---------------------------------------------------------------- |
-| `inputs`      | attrs           | Downstream flake inputs, forwarded to `flake-parts.lib.mkFlake`. |
-| `modules`     | list of modules | Modules; directory entries are imported with `import-tree`.      |
-| `specialArgs` | attrs           | Extra module arguments, forwarded to every module evaluation.    |
-| `...`         | attrs           | Any other argument is forwarded to `flake-parts.lib.mkFlake`.    |
+| Argument           | Type            | Description                                                       |
+| ------------------ | --------------- | ----------------------------------------------------------------- |
+| `inputs`           | attrs           | Downstream flake inputs, forwarded to `flake-parts.lib.mkFlake`.  |
+| `modules`          | list of modules | Modules; directory entries are imported with `import-tree`.       |
+| `specialArgs`      | attrs           | Extra module arguments, forwarded to every module evaluation.     |
+| `haraspkgsOverlay` | bool            | Add the exported haraspkgs overlay to `pkgs`. Defaults to `true`. |
+| `...`              | attrs           | Any other argument is forwarded to `flake-parts.lib.mkFlake`.     |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -38,6 +39,10 @@ haraspkgs.lib.makeFlake {
   the downstream `self` outputs. See
   [the self namespace](../explanation/self-namespace.md#provider-and-downstream-scopes).
 - Calls `flake-parts.lib.mkFlake` with the collected modules.
+- Adds the exported haraspkgs overlay, `pkgs.harasPackages`, to the package set
+  before the flake's own overlays. `haraspkgsOverlay = false` leaves it out. It
+  is an argument and not an option, because an option that controls the package
+  set easily ends in infinite recursion.
 - Uses `flake-parts` and `import-tree` from the `haraspkgs` closure unless the
   downstream provides them.
 

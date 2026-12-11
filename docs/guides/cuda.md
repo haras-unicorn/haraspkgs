@@ -96,7 +96,7 @@ stays without CUDA, so nothing else is rebuilt against it:
               touch "$out"
             '';
 
-        cuda-nixos-test = pkgs.${selfLib.overlays.namespace}.makeNixosTest {
+        cuda-nixos-test = pkgs.harasPackages.makeNixosTest {
           name = "cuda";
           value = _: {
             containers.agent =

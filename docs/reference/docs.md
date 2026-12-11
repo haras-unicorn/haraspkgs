@@ -1,7 +1,7 @@
 # Docs helpers
 
-The docs overlays expose plain helper functions under the configured namespace
-(`pkgs.harasPackages` by default). They are not options.
+The docs overlays expose plain helper functions under `pkgs.harasPackages`. They
+are not options.
 
 ## `mkMdbook`
 

@@ -63,6 +63,7 @@
     in
     bootstrapped.lib.makeFlake {
       inherit inputs;
+      haraspkgsOverlay = false;
       modules = [
         ./src
         ./tests
