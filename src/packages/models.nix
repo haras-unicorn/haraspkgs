@@ -82,17 +82,13 @@
             ${mtp} = fetch mtp "33251c4b0d37c7f1daae070c85d27636310a097a7353f5595f6e9114a4632248";
 
             "tokenizer/tokenizer.json" =
-              fetch "tokenizer/tokenizer.json"
-                "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e";
+              fetch "tokenizer/tokenizer.json" "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e";
             "tokenizer/tokenizer_config.json" =
-              fetch "tokenizer/tokenizer_config.json"
-                "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9";
+              fetch "tokenizer/tokenizer_config.json" "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9";
             "tokenizer/chat_template.jinja" =
-              fetch "tokenizer/chat_template.jinja"
-                "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0";
+              fetch "tokenizer/chat_template.jinja" "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0";
             "tokenizer/generation_config.json" =
-              fetch "tokenizer/generation_config.json"
-                "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc";
+              fetch "tokenizer/generation_config.json" "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc";
           };
         in
         (final.linkFarm "qwen-4-35b-a3b-compact" files).overrideAttrs (previous: {
