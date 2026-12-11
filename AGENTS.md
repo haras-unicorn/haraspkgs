@@ -72,6 +72,11 @@ Common Nix library and packages I use across my repositories.
 - **Package overlays define packages, not builders.** `src/packages/*` should
   expose derivations (for example `llama-cpp-convert`). Do not expose
   `mkPackage`-style helpers from these overlays.
+- **Packages are configurable and defensive.** A package that runs a command
+  takes `extraArgs`, and its hardcoded values are `callPackage` arguments. A
+  package that takes a swappable input, such as a model, keeps working when the
+  input lacks an optional part: it leaves that part out. A missing required part
+  fails with a message that names the argument to pass instead.
 - **The shell overlay lives in `src/overlays/shell.nix`.** It is a normal
   `flake = true` overlay for now, so `makeBubblewrapWrapper` is also part of the
   flake's own `pkgs`. `src/overlays/dev.nix` extends the evaluated shell `pkgs`
@@ -86,10 +91,23 @@ Common Nix library and packages I use across my repositories.
   wrapper files win. In `NIX_BUILD_TOP` and on non-Linux the wrapper writes the
   files into the checkout, runs the command directly, and still cleans up, so
   wrapper tests can stay `flake = true`.
-- **Shared bwrap profiles live in `src/lib/bwrap.nix`.** Use
-  `self.lib.bwrap.local` for no-network sandboxes and `self.lib.bwrap.network`
-  when the wrapped command needs the host network. `makeBubblewrapWrapper` takes
-  `network = true` to select the network profile.
+- **Sandboxes are made with nixpak, through `src/lib/nixpak/`.** Use
+  `self.lib.nixpak.makeLauncher` with the `self.lib.nixpak.modules.local`
+  profile, or `.network` when the command needs the host network. Callers
+  override with a nixpak module (`nixpakModule`), never with raw `bwrap`
+  arguments. `makeBubblewrapWrapper` takes `network = true` to select the
+  network profile.
+- **Programs with a window use `self.lib.nixpak.makeAppLauncher`.** Its `app`
+  profile starts with an empty home, runtime directory and environment, and
+  allows nothing on D-Bus but the file chooser portal. Do not widen D-Bus
+  without a reason: the session bus can start services outside any sandbox.
+  Sandboxed variants of packages are separate `<name>-bwrap` packages.
+- **Run-time mounts go in front of nixpak's.** nixpak orders mounts by kind and
+  has no overlays, so the launcher passes the arguments before `--` to a script
+  that nixpak runs as `bwrap`. Mounts that depend on order or are only known at
+  run time (`/tmp`, `$HOME`, the project root) go there; everything else goes in
+  a module. `tests/sandbox.nix` runs real sandboxes inside a Nix build, which
+  wrappers skip unless `NIX_BUILD_TOP` is unset.
 - **Provider overlays are captured on `selfLib.overlays`.** The base module in
   `src/flake/default.nix` defines the overlay options and composes the
   provider-facing overlays, so `selfLib.overlays.overlays` and
@@ -204,12 +222,19 @@ Common Nix library and packages I use across my repositories.
   `check.checks.<name>.podman.{enable,images}` (the `dev` overlay's `makeCheck`
   and `makeCheckCommands`) and per dev test with
   `devTests.<name>.podman.enable`, which only adds `uid-range`.
-- **GitHub runners always get KVM and unprivileged user namespaces.** The
-  `workflows` module renders two runner steps (`Enable KVM` and
-  `Allow unprivileged user namespaces`) right after the Cachix step of every
-  workflow with `installNix` on. They are guarded for Linux runners, have no
-  options, and the default `installNixExtraConfig` enables `auto-allocate-uids`
-  and `cgroups`.
+- **GitHub runners always get unprivileged user namespaces.** The `workflows`
+  module renders the `Allow unprivileged user namespaces` step right after the
+  Cachix step of every workflow with `installNix` on. It is guarded for Linux
+  runners and has no options, and the default `installNixExtraConfig` enables
+  `auto-allocate-uids` and `cgroups`. Do not add a KVM step:
+  `install-nix-action` enables KVM itself and tolerates runners without it,
+  while our own step failed the job on `ubuntu-24.04-arm`.
+- **Workflows with container checks build one derivation at a time.**
+  `workflows.<name>.maxJobs` defaults to `1` when an enabled
+  `check.checks.<name>.podman.enable` is in the same shell. It reads only that
+  declaration: detecting `uid-range` across all flake checks would evaluate
+  every check on shell entry. This flake's podman checks are plain flake checks,
+  so it sets `maxJobs = 1` itself.
 - **Podman checks live in `tests/podman.nix`.** They cover the script and hook
   helpers (the hook one runs two official postgres containers through
   testcontainers), running outside a build, and a build without `uid-range`.

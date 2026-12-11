@@ -45,13 +45,19 @@ normal overlay with `flake = true` and the default `self = true` for now, so it
 appears in `self.lib.overlays.overlays` and the flake's own package set.
 
 `makeBubblewrapWrapper` runs a package through `bwrap` with a default sandbox
-for a Nix machine. The base comes from `self.lib.bwrap`: the local profile
-unshares all namespaces and omits network configuration, while the network
-profile keeps the host network and provides the related `/etc` files. The store,
-system paths, and home configuration are available read-only, while the project
-root is writable so development commands can update the checkout. Callers choose
-the network profile with `network = true` and can add bind overrides for
-specific paths.
+for a Nix machine, described with [nixpak](https://github.com/nixpak/nixpak).
+The base comes from `self.lib.nixpak.modules`: the local profile unshares all
+namespaces and omits network configuration, while the network profile keeps the
+host network and provides the related `/etc` files. The store, system paths, and
+home configuration are available read-only, while the project root is writable
+so development commands can update the checkout. Callers choose the network
+profile with `network = true` and change the rest with `nixpakModule`.
+
+nixpak orders its mounts by kind: writable ones, then read-only ones. It also
+has no overlay mounts. A wrapper needs both a writable project inside a
+read-only home and an overlay for provided files, so its mounts are handed to
+`bwrap` in front of nixpak's, by a script that nixpak runs in place of `bwrap`.
+That is also why `nixpakModule` wins over them.
 
 `src/overlays/dev.nix` also extends the evaluated shell `pkgs` with the same
 overlay before it calls `evalModules` and `mkShell`, so dev shells keep the

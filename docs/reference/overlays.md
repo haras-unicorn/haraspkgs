@@ -97,7 +97,7 @@ pkgs.harasPackages.makeBubblewrapWrapper {
   };
   runtimeInputs = [ ];
   network = false;
-  bwrapArgs = [ ];
+  nixpakModule = { };
 }
 ```
 
@@ -112,8 +112,8 @@ pkgs.harasPackages.makeBubblewrapWrapper {
 | `stdin`         | path or null       | `null`              | File redirected to the wrapped command's standard input.                   |
 | `files`         | attrs of submodule | `{}`                | Files staged in an overlay or bound, relative to the project root or `~/`. |
 | `runtimeInputs` | list of package    | `[]`                | Extra commands available to the wrapper.                                   |
-| `network`       | bool               | `false`             | Use the `bwrap.network` profile instead of `bwrap.local`.                  |
-| `bwrapArgs`     | list of string     | `[]`                | Extra static arguments passed to `bwrap`.                                  |
+| `network`       | bool               | `false`             | Use the `network` profile instead of the `local` one.                      |
+| `nixpakModule`  | nixpak module      | `{}`                | Merged with the profile; takes any [nixpak] option.                        |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -128,15 +128,39 @@ are relative to `$HOME`. `source` and `text` are mutually exclusive.
 `mode = "rw"` cannot use either; it only binds the target path to itself. With
 neither set, the target path is bound to itself.
 
-The wrapper uses `bubblewrap` and `writeShellApplication`. Its base arguments
-are `self.lib.bwrap.local` by default, or `self.lib.bwrap.network` when
-`network = true`. The local profile unshares all namespaces and binds the store
-and system paths read-only, including `/etc/passwd` and `/etc/group`, without
-network configuration. The network profile adds `--share-net` plus `/etc/hosts`,
+The wrapper runs the command through [nixpak], which builds the `bwrap` call
+from modules. The base module is `self.lib.nixpak.modules.local` by default, or
+`self.lib.nixpak.modules.network` when `network = true`. The local profile
+unshares all namespaces and binds the store and system paths read-only,
+including `/etc/passwd` and `/etc/group`, without network configuration. The
+network profile keeps the network of the host and adds `/etc/hosts`,
 `/etc/nsswitch.conf`, `/etc/resolv.conf`, and `/etc/ssl`. On top of the profile,
-the wrapper binds `/nix`, the current home directory, and `/run` read-only,
-binds the project root read-write, and changes to the caller's current
-directory. The project root is found with `flake-root` at runtime.
+the wrapper mounts a private `/tmp`, binds `/nix`, the current home directory,
+and `/run` read-only, binds the project root read-write, and changes to the
+caller's current directory. The project root is found with `flake-root` at
+runtime.
+
+[nixpak]: https://github.com/nixpak/nixpak
+
+`nixpakModule` changes the sandbox of one wrapper:
+
+```nix
+{
+  nixpakModule =
+    { sloth, ... }:
+    {
+      bubblewrap.bind.rw = [ (sloth.concat' sloth.homeDir "/.cargo") ];
+    };
+}
+```
+
+What the module mounts is applied after the wrapper's own mounts, so it wins
+over them. The values of the profiles are defaults, so a module sets them
+plainly, and its lists add to theirs.
+
+The sandbox runs in its own process group. A program that reads the terminal,
+such as an editor or a pager, stops there, so set `bubblewrap.sharePgid = true`
+for it.
 
 Files with `source` or `text` are symlinked into a temporary staging directory
 under `$XDG_CACHE_HOME/haraspkgs` (default `~/.cache/haraspkgs`) and exposed as
@@ -152,7 +176,7 @@ in CI, and `HARASPKGS_MATERIALIZE` does the same for any environment where
 nested `bwrap` is unavailable.
 
 The shell overlay merges global `bwrap.files` into every wrapper; explicit
-`files` entries win for the same key. `stdin`, `network`, and `bwrapArgs` are
+`files` entries win for the same key. `stdin`, `network`, and `nixpakModule` are
 static.
 
 Home entries are bound separately from the repository overlay. A bound `~/` path
@@ -247,9 +271,12 @@ mustache-renderer \
 
 A variable whose value is a string that names an existing file is replaced by
 the contents of that file. Other values, such as lists and tables, are passed to
-the template as they are. The output file is created, given its owner and mode,
-and only then written, so a secret is never readable by anyone else. Like
-`renderMustache`, it fails when the template uses a variable that is missing.
+the template as they are. The text is written to a new file next to the output,
+which only the current user can read. That file gets its owner and mode and then
+replaces the output, so a secret is never readable by anyone else and a mode
+without write permission, like `400`, works. Without `--chmod` the output has
+mode `600`. Like `renderMustache`, it fails when the template uses a variable
+that is missing.
 
 ## Nushell helper
 

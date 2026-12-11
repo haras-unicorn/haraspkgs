@@ -71,22 +71,29 @@
 
         gitMcpServerBwrap = final.callPackage (
           {
-            bwrapArgs ? null,
-            extraBwrapArgs ? [ ],
+            nixpakModule ? { },
           }:
+          let
+            launcher = selfLib.nixpak.makeLauncher {
+              pkgs = final;
+              package = gitMcpServer;
+              modules = [
+                selfLib.nixpak.modules.network
+                nixpakModule
+              ];
+            };
+          in
           final.writeShellApplication {
             name = "git-mcp-server-bwrap";
-            runtimeInputs = [ final.bubblewrap ];
             text = ''
               mkdir -p "$GIT_BASE_DIR"
               mkdir -p "$GIT_SSH_DIR"
-              exec bwrap \
-                ${lib.escapeShellArgs (if bwrapArgs != null then bwrapArgs else selfLib.bwrap.network)} \
+              exec ${lib.getExe launcher} \
                 --bind "$GIT_BASE_DIR" "$GIT_BASE_DIR" \
                 --bind "$GIT_SSH_DIR" "$GIT_SSH_DIR" \
                 --chdir "$GIT_BASE_DIR" \
-                --setenv HOME "$GIT_BASE_DIR" ${lib.escapeShellArgs extraBwrapArgs} \
-                -- ${lib.getExe gitMcpServer} "$GIT_BASE_DIR" "$@"
+                --setenv HOME "$GIT_BASE_DIR" \
+                -- "$GIT_BASE_DIR" "$@"
             '';
             meta = {
               description = "Git MCP Server wrapped with bubblewrap";
@@ -109,15 +116,14 @@
 
         gitMcpServerSshAgent = final.callPackage (
           {
-            bwrapArgs ? null,
-            extraBwrapArgs ? [ ],
+            nixpakModule ? { },
           }:
           let
             gitMcpServerAddSshKey = final.writeShellApplication {
               name = "git-mcp-server-add-ssh-key";
               runtimeInputs = [
                 final.openssh
-                (gitMcpServerBwrap.override { inherit bwrapArgs extraBwrapArgs; })
+                (gitMcpServerBwrap.override { inherit nixpakModule; })
               ];
               text = ''
                 printf "%s" "$GIT_SSH_KEY" | sed 's/\\n/\n/g' | ssh-add -

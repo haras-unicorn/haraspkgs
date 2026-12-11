@@ -67,7 +67,6 @@
             "cusparselt"
             "DCMAKE"
             "DCUDA"
-            "DLLAMA"
             "DSTRATA"
             "flashinfer"
             "fopen"
@@ -174,6 +173,15 @@
             "nixfmt"
             "nixos"
             "nixpkgs"
+            "nixpak"
+            "dbus"
+            "Pgid"
+            "sandboxed"
+            "unsetenv"
+            "localtime"
+            "linuxdeploy"
+            "libgpg"
+            "Tauri"
             "nspawn"
             "nsswitch"
             "nvidiactl"
@@ -219,6 +227,7 @@
             "unshare"
             "unshares"
             "unsets"
+            "zstd"
             "apparmor"
             "cgroup"
             "cdi"
@@ -241,6 +250,7 @@
             "testcontainers"
             "udevadm"
             "uids"
+            "ints"
             "userns"
             "userxattr"
             "vaultwarden"
@@ -394,6 +404,9 @@
         hxWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "hx";
           package = pkgs.helix;
+          # NOTE: an editor stops when it reads the terminal from another process
+          # group
+          nixpakModule.bubblewrap.sharePgid = true;
           files = {
             "~/.cache/helix" = {
               mode = "rw";
@@ -678,8 +691,12 @@
 
             installable = null;
 
+            # the podman checks here are plain flake checks, which `maxJobs`
+            # does not detect, and parallel podman daemons are flaky on CI
+            maxJobs = 1;
+
             steps = [
-              { run = "nix flake check --show-trace --print-build-logs --max-jobs 1 --keep-going"; }
+              { run = "nix flake check --show-trace --print-build-logs --keep-going"; }
               { run = "nix build --show-trace .#docs"; }
             ];
           };

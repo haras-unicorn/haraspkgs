@@ -32,10 +32,21 @@ generated copy.
 The base steps install Nix, configure Cachix, prepare the runner, and run
 `nix build --show-trace .#docs`. `steps` are appended after them.
 
-Preparing the runner enables KVM and unprivileged user namespaces on Linux
-runners, and `installNixExtraConfig` turns on `auto-allocate-uids`. VM tests and
-[containers in checks](../podman.md) need them. The steps are skipped when
-`installNix = false` and on runners that are not Linux.
+Preparing the runner allows unprivileged user namespaces on Linux runners, and
+`installNixExtraConfig` turns on `auto-allocate-uids`.
+[Containers in checks](../podman.md) need them. The step is skipped when
+`installNix = false` and on runners that are not Linux. VM tests also want KVM,
+which `install-nix-action` enables on runners that have it.
+
+## Limit parallel builds
+
+If a [check](check.md) of the shell has `podman.enable`, the workflow builds one
+derivation at a time. If your container checks are written by hand or are dev
+tests, ask for the same yourself:
+
+```nix
+workflows.check.maxJobs = 1;
+```
 
 ## Use a matrix
 

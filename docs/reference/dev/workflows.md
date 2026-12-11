@@ -19,6 +19,7 @@ included in the default group. It renders GitHub Actions workflows into
 | `workflows.<name>.runsOn`      | string          | `"ubuntu-latest"`        | Runner used without an `os` matrix.                             |
 | `workflows.<name>.jobName`     | string          | `"build"`                | Name of the generated job.                                      |
 | `workflows.<name>.installNix`  | bool            | `true`                   | Add the `cachix/install-nix-action` step.                       |
+| `workflows.<name>.maxJobs`     | int or null     | see below                | Derivations built at once. `null` keeps the action's default.   |
 | `workflows.<name>.steps`       | list of attrs   | `[]`                     | Extra steps appended after the base steps.                      |
 | `workflows.<name>.jobs`        | attrs           | `{}`                     | Extra jobs merged with the generated job.                       |
 | `workflows.<name>.cachix`      | attrs or null   | `haras`/`haras-releases` | Cachix step configuration. `null` skips it.                     |
@@ -27,16 +28,23 @@ included in the default group. It renders GitHub Actions workflows into
 
 ## Behavior
 
-The base steps are checkout, Nix, Cachix, two runner steps, and
+The base steps are checkout, Nix, Cachix, one runner step, and
 `nix build --show-trace <installable>`. Extra `steps` are appended.
 
-The runner steps run only when `installNix` is on and only on Linux runners.
-They write a udev rule that makes `/dev/kvm` accessible to every user, and set
-`kernel.apparmor_restrict_unprivileged_userns=0` where that setting exists. The
+The runner step runs only when `installNix` is on and only on Linux runners. It
+sets `kernel.apparmor_restrict_unprivileged_userns=0` where that setting exists.
+KVM is enabled by `install-nix-action` itself, where the runner has it. The
 `installNixExtraConfig` option defaults to the experimental features and
 settings that `uid-range` builds need. The workflow is rendered with
 `lib.generators.toYAML` and written by the `file` module, which formats it at
 shell entry.
+
+`maxJobs` is written as `max-jobs` before `installNixExtraConfig`, so a
+`max-jobs` set there wins. It defaults to `1` when an enabled check of the same
+shell has `podman.enable`, because several podman daemons at once are flaky on
+CI, and to `null` otherwise. Checks written by hand, for example with
+[`withPodman`](../podman.md), and dev tests are not detected, so set `maxJobs`
+yourself for those.
 
 When a workflow is declared, the module also exposes a `workflows` passthru
 check. It compares each committed `.github/workflows/<name>.yaml` file with the
