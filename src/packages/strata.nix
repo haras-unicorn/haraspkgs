@@ -7,25 +7,29 @@
       let
         lib = final.lib;
 
-        version = "0.1.38";
+        version = "0.2.29";
 
-        # NOTE: the Strata engine is built from source; the pinned llama.cpp
-        # commit is the one Strata's own setup.py fetches (`STRATA_GGML_DIR` /
-        # `LLAMA_DIR`), used both for the embedded ggml CPU library and the CUDA
-        # MMQ sources.
         strataSrc = final.fetchFromGitHub {
           owner = "Niko1221";
           repo = "Strata";
           rev = "v${version}";
-          hash = "sha256-9tawklXlF98yolRTVgeonVcyrob8HiNG3xSQ7V5v+94=";
+          hash = "sha256-R6x4TS2vj+8aZYD5hf2Jh5QJ5G9BGKelgNyRwxhM6f0=";
         };
 
-        llamaCppSrc = final.fetchFromGitHub {
-          owner = "ggml-org";
-          repo = "llama.cpp";
-          rev = "3cf03257f219afbe7334045ff7c6a06ac68c627d";
-          hash = "sha256-SRGoXa+4ACBCB3eaG9XFYhMN1i0FyPEy9Rrer+dFGYI=";
-        };
+        # The GPU compute capabilities to compile for. The default is the common
+        # consumer set; a caller can narrow it with `override`.
+        defaultCudaArchitectures = [
+          "75"
+          "80"
+          "86"
+          "89"
+          "120"
+        ];
+
+        cudaCmakeFlags = cuda: [
+          "-DCMAKE_CUDA_COMPILER=${cuda.cuda_nvcc}/bin/nvcc"
+          "-DCUDAToolkit_ROOT=${cuda.cudatoolkit}"
+        ];
 
         strataMtpSrc = final.callPackage (
           {
@@ -52,8 +56,6 @@
               cacert
             ];
 
-            STRATA_GGUF_PY = "${strataTools}/share/strata/third_party/llama.cpp/gguf-py";
-
             buildCommand = ''
               export HOME="$TMPDIR"
               export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
@@ -70,14 +72,10 @@
 
         # NOTE: CMake options that target the user's hardware are exposed as
         # arguments of a `callPackage` expression so a NixOS option can override
-        # them. `cudaArchitectures` is the GPU compute capabilities to compile
-        # SASS for (the repo defaults to 120; we default to the common consumer
-        # set and let the caller narrow it), `march` pins the CPU level instead
-        # of ggml's `-march=native`.
+        # them. `march` pins the CPU level instead of ggml's `-march=native`.
         strataEngine = final.callPackage (
           {
             strataSrc,
-            llamaCppSrc,
 
             lib,
             stdenv,
@@ -86,13 +84,7 @@
             autoAddDriverRunpath,
             cudaPackages_13_2,
 
-            cudaArchitectures ? [
-              "75"
-              "80"
-              "86"
-              "89"
-              "120"
-            ],
+            cudaArchitectures ? defaultCudaArchitectures,
             portable ? true,
             march ? "",
             vision ? true,
@@ -116,15 +108,14 @@
 
             baseFlags = [
               "-DCMAKE_BUILD_TYPE=Release"
+              "-DSTRATA_PORTABLE=${if usePortable then "ON" else "OFF"}"
             ]
-            ++ lib.optional usePortable "-DSTRATA_PORTABLE=ON"
             ++ marchFlags;
 
             cudaFlags = [
               "-DCMAKE_CUDA_ARCHITECTURES=${archs}"
-              "-DCMAKE_CUDA_COMPILER=${cuda.cuda_nvcc}/bin/nvcc"
-              "-DCUDAToolkit_ROOT=${cuda.cudatoolkit}"
-            ];
+            ]
+            ++ cudaCmakeFlags cuda;
 
             engineFlags =
               baseFlags
@@ -132,13 +123,11 @@
               ++ [
                 "-DSTRATA_ENABLE_CUDA=ON"
                 "-DSTRATA_BUILD_TESTS=OFF"
-                "-DSTRATA_GGML_DIR=${llamaCppSrc}"
               ];
 
             visionFlags =
               baseFlags
               ++ [
-                "-DLLAMA_DIR=${llamaCppSrc}"
                 "-DSTRATA_VISION_CUDA=${if visionCuda then "ON" else "OFF"}"
               ]
               ++ lib.optionals visionCuda cudaFlags;
@@ -172,11 +161,11 @@
             buildPhase = ''
               runHook preBuild
 
-              cmake -G Ninja -S . -B build ${engineFlagsShell}
+              cmake -G Ninja -S engine -B build ${engineFlagsShell}
               cmake --build build --target strata -j "''${NIX_BUILD_CORES:-1}"
 
               ${lib.optionalString vision ''
-                cmake -G Ninja -S tools/vision -B build-vision ${visionFlagsShell}
+                cmake -G Ninja -S terminal/tools/vision -B build-vision ${visionFlagsShell}
                 cmake --build build-vision --target strata-vision -j "''${NIX_BUILD_CORES:-1}"
               ''}
 
@@ -204,15 +193,97 @@
               platforms = [ "x86_64-linux" ];
             };
           }
-        ) { inherit strataSrc llamaCppSrc; };
+        ) { inherit strataSrc; };
+
+        # Qwen4's `.strata` builds run on their own program, which is a separate
+        # CMake project.
+        strataQ4LiteEngine = final.callPackage (
+          {
+            strataSrc,
+
+            lib,
+            stdenv,
+            cmake,
+            ninja,
+            autoAddDriverRunpath,
+            cudaPackages_13_2,
+
+            cudaArchitectures ? defaultCudaArchitectures,
+            march ? "",
+          }:
+          let
+            cuda = cudaPackages_13_2;
+
+            cxxFlags = [
+              "-DSTRATA_GGUF_MAIN_DISABLED=1"
+            ]
+            ++ lib.optional (march != "") "-march=${march}";
+
+            flags = [
+              "-DCMAKE_BUILD_TYPE=Release"
+              "-DQ4LITE_CUDA_ARCH=${lib.concatStringsSep ";" cudaArchitectures}"
+              "-DQ4LITE_VENDORED_ZSTD=ON"
+              "-DCMAKE_CXX_FLAGS=${lib.concatStringsSep " " cxxFlags}"
+            ]
+            ++ lib.optional (march != "") "-DCMAKE_C_FLAGS=-march=${march}"
+            ++ cudaCmakeFlags cuda;
+          in
+          stdenv.mkDerivation {
+            pname = "strata-q4-lite";
+            inherit version;
+
+            src = strataSrc;
+
+            nativeBuildInputs = [
+              cmake
+              ninja
+              cuda.cuda_nvcc
+              autoAddDriverRunpath
+            ];
+
+            buildInputs = [
+              cuda.cudatoolkit
+              cuda.cuda_cudart
+              cuda.libcublas
+              cuda.cuda_cccl
+            ];
+
+            dontConfigure = true;
+
+            buildPhase = ''
+              runHook preBuild
+
+              cmake -G Ninja -S engine/src/q4lite -B build ${lib.escapeShellArgs flags}
+              cmake --build build --target strata-q4-lite -j "''${NIX_BUILD_CORES:-1}"
+
+              runHook postBuild
+            '';
+
+            installPhase = ''
+              runHook preInstall
+
+              install -Dm755 build/strata-q4-lite $out/bin/strata-q4-lite
+
+              runHook postInstall
+            '';
+
+            meta = {
+              description = "Strata engine for the Qwen4-35B-A3B .strata builds";
+              homepage = "https://github.com/Niko1221/Strata";
+              license = lib.licenses.mit;
+              mainProgram = "strata-q4-lite";
+              platforms = [ "x86_64-linux" ];
+            };
+          }
+        ) { inherit strataSrc; };
 
         # NOTE: the engine-independent half of the server: the Python program,
         # the pack tools, the `data/` files and the vendored llama.cpp `gguf-py`.
-        # The pack and MTP derivations depend only on this, not on the engine.
+        # The pack, tokenizer and MTP derivations depend only on this, not on the
+        # engine.
         strataTools = final.callPackage (
           {
             strataSrc,
-            llamaCppSrc,
 
             lib,
             stdenvNoCC,
@@ -230,12 +301,10 @@
               runHook preInstall
 
               share=$out/share/strata
-              mkdir -p $share/third_party/llama.cpp
+              mkdir -p $share/third_party
 
-              cp -r serve $share/serve
-              cp -r tools $share/tools
-              cp -r data $share/data
-              cp -r ${llamaCppSrc}/gguf-py $share/third_party/llama.cpp/gguf-py
+              cp -r terminal/{data,serve,strata_cli,strata_control,tools} $share/
+              cp -r engine/third_party/strata-gguf-py $share/third_party/
 
               runHook postInstall
             '';
@@ -247,7 +316,7 @@
               platforms = [ "x86_64-linux" ];
             };
           }
-        ) { inherit strataSrc llamaCppSrc; };
+        ) { inherit strataSrc; };
 
         # NOTE: `serve/server.py` resolves its root from `__file__`, so wrapping
         # it out of the read-only tools tree works from any cwd. The engine has
@@ -298,9 +367,7 @@
               makeWrapper ${python}/bin/python3 $out/bin/strata-server \
                 --add-flags "$share/serve/server.py" \
                 --add-flags "--engine strata" \
-                --prefix PATH : ${strataEngine}/bin \
-                --set STRATA_GGUF_PY "$share/third_party/llama.cpp/gguf-py" \
-                --set STRATA_ROOT "$share"
+                --prefix PATH : ${strataEngine}/bin
 
               mkdir -p $out/share
               ln -s ${strataTools}/share/strata $out/share/strata
@@ -319,8 +386,8 @@
         ) { inherit strataTools strataEngine; };
 
         # NOTE: `iq_pack.py` turns the GGUF into the pack the engine loads. It is
-        # offline (numpy + the vendored gguf-py) and reads the GGUF straight from
-        # the model package, so this is an ordinary derivation.
+        # offline (numpy + Strata's own GGUF reader) and reads the GGUF straight
+        # from the model package, so this is an ordinary derivation.
         strataPack =
           model:
           final.callPackage (
@@ -343,8 +410,6 @@
                 ]))
               ];
 
-              STRATA_GGUF_PY = "${strataTools}/share/strata/third_party/llama.cpp/gguf-py";
-
               buildCommand = ''
                 mkdir -p "$out"
                 python3 ${strataTools}/share/strata/tools/iq_pack.py \
@@ -359,6 +424,96 @@
               };
             }
           ) { inherit model strataTools; };
+
+        # The server reads its own tokenizer layout, not the Hugging Face files.
+        strataTokenizer =
+          model:
+          final.callPackage (
+            {
+              strataTools,
+
+              lib,
+              stdenvNoCC,
+              python3,
+              model,
+            }:
+            stdenvNoCC.mkDerivation {
+              name = "strata-tokenizer-${model.name}";
+
+              nativeBuildInputs = [
+                (python3.withPackages (ps: [ ps.regex ]))
+              ];
+
+              buildCommand = ''
+                mkdir -p "$out"
+                python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import strata_tokenizer; strata_tokenizer.extract_hf(sys.argv[2], sys.argv[3], pre="qwen35")' \
+                  ${strataTools}/share/strata/tools \
+                  ${model}/tokenizer \
+                  "$out"
+              '';
+
+              meta = {
+                description = "Strata tokenizer for ${model.name}";
+                license = lib.licenses.mit;
+                platforms = [ "x86_64-linux" ];
+              };
+            }
+          ) { inherit model strataTools; };
+
+        # A server with its run config filled in, for a Qwen4 `.strata` build.
+        strataQwen4 =
+          model:
+          final.callPackage
+            (
+              {
+                strataServer,
+                strataQ4LiteEngine,
+                strataTokenizer,
+
+                lib,
+                writeText,
+                writeShellApplication,
+                model,
+
+                contextTokens ? 131072,
+              }:
+              let
+                config = writeText "strata-${model.modelName}.json" (
+                  builtins.toJSON {
+                    exe = lib.getExe strataQ4LiteEngine;
+                    arch = "qwen4exp_q4_lite";
+                    backend = "cuda";
+                    model_name = model.modelName;
+                    tokenizer = "${strataTokenizer}/tokenizer";
+                    args = [
+                      "--model"
+                      "${model}/${model.weights}"
+                      "--ple-gguf"
+                      "${model}/${model.ple}"
+                      "--max-ctx"
+                      (builtins.toString contextTokens)
+                    ];
+                    qwen4_mtp = "${model}/${model.mtp}";
+                  }
+                );
+              in
+              writeShellApplication {
+                name = "strata-${model.modelName}";
+                text = ''
+                  exec ${lib.getExe strataServer} --config ${config} "$@"
+                '';
+                passthru = { inherit config; };
+                meta = {
+                  description = "Strata server for ${model.modelName}";
+                  license = lib.licenses.mit;
+                  platforms = [ "x86_64-linux" ];
+                };
+              }
+            )
+            {
+              inherit model strataServer strataQ4LiteEngine;
+              strataTokenizer = strataTokenizer model;
+            };
 
         strataMtp = final.callPackage (
           {
@@ -379,8 +534,6 @@
                 ps.regex
               ]))
             ];
-
-            STRATA_GGUF_PY = "${strataTools}/share/strata/third_party/llama.cpp/gguf-py";
 
             buildCommand = ''
               mkdir -p "$TMPDIR/mtp"
@@ -407,7 +560,7 @@
           }
         ) { inherit strataMtpSrc strataTools; };
 
-        # The engine, tools and server build and run only on x86_64-linux. Keep
+        # The engines, tools and server build and run only on x86_64-linux. Keep
         # the package names flat, and expose the pack step as a function because
         # it needs a model with `passthru.shard1`.
         isSupported =
@@ -415,11 +568,13 @@
       in
       lib.optionalAttrs isSupported {
         strata-engine = strataEngine;
+        strata-q4-lite = strataQ4LiteEngine;
         strata-tools = strataTools;
         strata-pack = strataPack final.harasPackages.qwen-3-8-flash-next-iq2-xs;
         strata-mtp-src = strataMtpSrc;
         strata-mtp = strataMtp;
         strata = strataServer;
+        strata-qwen-4-35b-a3b-compact = strataQwen4 final.harasPackages.qwen-4-35b-a3b-compact;
       };
   };
 }
