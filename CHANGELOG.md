@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0](https://github.com/haras-unicorn/haraspkgs/compare/v1.7.0...v2.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* bwrapArgs and extraBwrapArgs are replaced by nixpakModule, and self.lib.bwrap by self.lib.nixpak. Sandboxes run in their own process group unless bubblewrap.sharePgid is set.
+
+### Bug Fixes
+
+* overlay improvements ([#65](https://github.com/haras-unicorn/haraspkgs/issues/65)) ([1118ace](https://github.com/haras-unicorn/haraspkgs/commit/1118ace537c8afc2415729574c49f99e5c27031c))
+* overlay leaks ([#61](https://github.com/haras-unicorn/haraspkgs/issues/61)) ([4986081](https://github.com/haras-unicorn/haraspkgs/commit/49860813c563d4ed62e9922e1f586eb6b412675b))
+* podman max jobs and kvm fix ([#63](https://github.com/haras-unicorn/haraspkgs/issues/63)) ([4e31b8a](https://github.com/haras-unicorn/haraspkgs/commit/4e31b8a78c12f7c45a1966d76e67378c9ce299d6))
+
 ## [1.7.0](https://github.com/haras-unicorn/haraspkgs/compare/v1.6.0...v1.7.0) (2026-12-08)
 
 
