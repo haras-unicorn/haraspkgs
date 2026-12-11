@@ -54,6 +54,27 @@
         test "$(cat rendered.txt)" = 'host=example.org token=hidden-value port=80 port=443'
         test "$(stat -c %a rendered.txt)" = 600
 
+        # a mode without write permission, also over the file from before
+        for token in first second; do
+          ${renderer} \
+            --template '{{token}}' \
+            --variables "token = '$token'" \
+            --out readonly.txt \
+            --chmod 400
+          test "$(cat readonly.txt)" = "$token"
+          test "$(stat -c %a readonly.txt)" = 400
+        done
+
+        ${renderer} --template 'x' --variables 'a = 1' --out private.txt
+        test "$(stat -c %a private.txt)" = 600
+
+        if ${renderer} --template 'x' --variables 'a = 1' --out failed.txt \
+          --chown no-such-user; then
+          echo 'an unknown owner must fail the render' >&2
+          exit 1
+        fi
+        test -z "$(find . -name '*failed.txt*')"
+
         ${renderer} \
           --template 'inline={{host}}' \
           --variables 'host = "inline.example.org"' \

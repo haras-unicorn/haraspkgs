@@ -247,9 +247,12 @@ mustache-renderer \
 
 A variable whose value is a string that names an existing file is replaced by
 the contents of that file. Other values, such as lists and tables, are passed to
-the template as they are. The output file is created, given its owner and mode,
-and only then written, so a secret is never readable by anyone else. Like
-`renderMustache`, it fails when the template uses a variable that is missing.
+the template as they are. The text is written to a new file next to the output,
+which only the current user can read. That file gets its owner and mode and then
+replaces the output, so a secret is never readable by anyone else and a mode
+without write permission, like `400`, works. Without `--chmod` the output has
+mode `600`. Like `renderMustache`, it fails when the template uses a variable
+that is missing.
 
 ## Nushell helper
 

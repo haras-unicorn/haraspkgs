@@ -33,12 +33,30 @@ def "main" [
     return
   }
 
-  # The file gets its owner and mode before the text goes in, because the
-  # text may hold secrets, so it is never readable by anyone else
-  "" | save -f $out
-  if $chown != null { ^chown $chown $out }
-  if $chmod != null { ^chmod $chmod $out }
-  $rendered.stdout | save -f $out
+  write-private $rendered.stdout $out --chown $chown --chmod $chmod
+}
+
+# The text may hold secrets, so it goes into a new file that only this user can
+# read. That file gets its owner and mode and then replaces the output, which
+# also works when the mode takes away write permission.
+def "write-private" [
+  text: string
+  out: string
+  --chown: string
+  --chmod: string
+] {
+  let directory = $out | path expand --no-symlink | path dirname
+  let file = (mktemp --tmpdir-path $directory $".($out | path basename).XXXXXX")
+
+  try {
+    $text | save -f $file
+    if $chown != null { ^chown $chown $file }
+    if $chmod != null { ^chmod $chmod $file }
+    mv -f $file $out
+  } catch {|error|
+    rm -f $file
+    error make { msg: $"could not write ($out):\n($error.msg)" }
+  }
 }
 
 # Reads the variables from a TOML file or text. A string value that is the path
