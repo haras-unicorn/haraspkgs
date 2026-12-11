@@ -31,6 +31,10 @@
           "-DCUDAToolkit_ROOT=${cuda.cudatoolkit}"
         ];
 
+        # `fetchhf` and `fetchgguf` keep what describes a model only under
+        # `passthru`, other packages also have it on the model itself.
+        modelInfo = model: model // (model.passthru or { });
+
         strataMtpSrc = final.callPackage (
           {
             strataTools,
@@ -39,13 +43,16 @@
             stdenvNoCC,
             python3,
             cacert,
+
+            extraArgs ? [ ],
+            sourceHash ? "sha256-WEXOkxd2WpwTpW4/gsxDZFJLfHt+kMZ47NV9CteykzI=",
           }:
           stdenvNoCC.mkDerivation {
             name = "qwen3.8-flash-next-mtp-src";
 
             outputHashAlgo = "sha256";
             outputHashMode = "recursive";
-            outputHash = "sha256-WEXOkxd2WpwTpW4/gsxDZFJLfHt+kMZ47NV9CteykzI=";
+            outputHash = sourceHash;
 
             nativeBuildInputs = [
               (python3.withPackages (ps: [
@@ -59,7 +66,8 @@
             buildCommand = ''
               export HOME="$TMPDIR"
               export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
-              python3 ${strataTools}/share/strata/tools/mtp_fetch.py fetch --out "$out"
+              python3 ${strataTools}/share/strata/tools/mtp_fetch.py fetch \
+                --out "$out" ${lib.escapeShellArgs extraArgs}
             '';
 
             meta = {
@@ -88,6 +96,8 @@
             march ? "",
             vision ? true,
             visionCuda ? true,
+            extraArgs ? [ ],
+            extraVisionArgs ? [ ],
           }:
           let
             cuda = cudaPackages_13_2;
@@ -122,14 +132,16 @@
               ++ [
                 "-DSTRATA_ENABLE_CUDA=ON"
                 "-DSTRATA_BUILD_TESTS=OFF"
-              ];
+              ]
+              ++ extraArgs;
 
             visionFlags =
               baseFlags
               ++ [
                 "-DSTRATA_VISION_CUDA=${if visionCuda then "ON" else "OFF"}"
               ]
-              ++ lib.optionals visionCuda cudaFlags;
+              ++ lib.optionals visionCuda cudaFlags
+              ++ extraVisionArgs;
 
             engineFlagsShell = lib.escapeShellArgs engineFlags;
 
@@ -152,7 +164,7 @@
               cuda.cudatoolkit
               cuda.cuda_cudart
               cuda.libcublas
-              cuda.cuda_cccl
+              cuda.cccl
             ];
 
             dontConfigure = true;
@@ -208,6 +220,7 @@
 
             cudaArchitectures ? defaultCudaArchitectures,
             march ? "",
+            extraArgs ? [ ],
           }:
           let
             cuda = cudaPackages_13_2;
@@ -224,7 +237,8 @@
               "-DCMAKE_CXX_FLAGS=${lib.concatStringsSep " " cxxFlags}"
             ]
             ++ lib.optional (march != "") "-DCMAKE_C_FLAGS=-march=${march}"
-            ++ cudaCmakeFlags cuda;
+            ++ cudaCmakeFlags cuda
+            ++ extraArgs;
           in
           cuda.backendStdenv.mkDerivation {
             pname = "strata-q4-lite";
@@ -243,7 +257,7 @@
               cuda.cudatoolkit
               cuda.cuda_cudart
               cuda.libcublas
-              cuda.cuda_cccl
+              cuda.cccl
             ];
 
             dontConfigure = true;
@@ -335,6 +349,8 @@
             stdenvNoCC,
             makeWrapper,
             python3,
+
+            extraArgs ? [ ],
           }:
           let
             python = python3.withPackages (
@@ -370,7 +386,10 @@
               makeWrapper ${python}/bin/python3 $out/bin/strata-server \
                 --add-flags "$share/serve/server.py" \
                 --add-flags "--engine strata" \
-                --prefix PATH : ${strataEngine}/bin
+                --prefix PATH : ${strataEngine}/bin \
+                ${lib.optionalString (
+                  extraArgs != [ ]
+                ) "--add-flags ${lib.escapeShellArg (lib.escapeShellArgs extraArgs)}"}
 
               mkdir -p $out/share
               ln -s ${strataTools}/share/strata $out/share/strata
@@ -401,9 +420,15 @@
               stdenvNoCC,
               python3,
               model,
+
+              ggufFile ? "${model}/${
+                (modelInfo model).shard1
+                  or (builtins.throw "strata-pack: the model has no `shard1`, so pass `ggufFile`")
+              }",
+              extraArgs ? [ ],
             }:
             stdenvNoCC.mkDerivation {
-              name = "strata-pack-${model.name}";
+              name = "strata-pack-${model.name or "model"}";
 
               nativeBuildInputs = [
                 (python3.withPackages (ps: [
@@ -416,12 +441,12 @@
               buildCommand = ''
                 mkdir -p "$out"
                 python3 ${strataTools}/share/strata/tools/iq_pack.py \
-                  --gguf ${model}/${model.passthru.shard1} \
-                  --out "$out"
+                  --gguf ${ggufFile} \
+                  --out "$out" ${lib.escapeShellArgs extraArgs}
               '';
 
               meta = {
-                description = "Strata pack for ${model.name}";
+                description = "Strata pack for ${model.name or "model"}";
                 license = lib.licenses.mit;
                 platforms = [ "x86_64-linux" ];
               };
@@ -439,9 +464,11 @@
               stdenvNoCC,
               python3,
               model,
+
+              tokenizerPre ? "qwen35",
             }:
             stdenvNoCC.mkDerivation {
-              name = "strata-tokenizer-${model.name}";
+              name = "strata-tokenizer-${model.name or "model"}";
 
               nativeBuildInputs = [
                 (python3.withPackages (ps: [ ps.regex ]))
@@ -449,14 +476,15 @@
 
               buildCommand = ''
                 mkdir -p "$out"
-                python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import strata_tokenizer; strata_tokenizer.extract_hf(sys.argv[2], sys.argv[3], pre="qwen35")' \
+                python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import strata_tokenizer; strata_tokenizer.extract_hf(sys.argv[2], sys.argv[3], pre=sys.argv[4])' \
                   ${strataTools}/share/strata/tools \
                   ${model}/tokenizer \
-                  "$out"
+                  "$out" \
+                  ${lib.escapeShellArg tokenizerPre}
               '';
 
               meta = {
-                description = "Strata tokenizer for ${model.name}";
+                description = "Strata tokenizer for ${model.name or "model"}";
                 license = lib.licenses.mit;
                 platforms = [ "x86_64-linux" ];
               };
@@ -464,6 +492,8 @@
           ) { inherit model strataTools; };
 
         # A server with its run config filled in, for a Qwen4 `.strata` build.
+        # A file the model does not name is left out of the config; each file can
+        # also be replaced, or left out with `null`.
         strataQwen4 =
           model:
           final.callPackage
@@ -471,53 +501,79 @@
               {
                 strataServer,
                 strataQ4LiteEngine,
-                strataTokenizer,
+                makeStrataTokenizer,
 
                 lib,
                 writeText,
                 writeShellApplication,
                 model,
 
+                modelName ? (modelInfo model).modelName or model.name or "qwen4-35b-a3b",
+                weightsFile ?
+                  if modelInfo model ? weights then
+                    "${model}/${(modelInfo model).weights}"
+                  else
+                    builtins.throw "strata: the model has no `weights`, so pass `weightsFile`",
+                pleFile ? if modelInfo model ? ple then "${model}/${(modelInfo model).ple}" else null,
+                mtpFile ? if modelInfo model ? mtp then "${model}/${(modelInfo model).mtp}" else null,
+                visionFile ? if modelInfo model ? vision then "${model}/${(modelInfo model).vision}" else null,
+                tokenizerDir ? "${makeStrataTokenizer model}/tokenizer",
                 contextTokens ? 262144,
+                extraArgs ? [ ],
+                extraEngineArgs ? [ ],
+                extraConfig ? { },
               }:
               let
-                config = writeText "strata-${model.modelName}.json" (
-                  builtins.toJSON {
+                engineArgs = [
+                  "--model"
+                  weightsFile
+                ]
+                ++ lib.optionals (pleFile != null) [
+                  "--ple-gguf"
+                  pleFile
+                ]
+                ++ lib.optionals (visionFile != null) [
+                  "--vision"
+                  visionFile
+                ]
+                ++ lib.optionals (contextTokens != null) [
+                  "--max-ctx"
+                  (builtins.toString contextTokens)
+                ]
+                ++ extraEngineArgs;
+
+                runConfig = lib.recursiveUpdate (
+                  {
                     exe = lib.getExe strataQ4LiteEngine;
                     arch = "qwen4exp_q4_lite";
                     backend = "cuda";
-                    model_name = model.modelName;
-                    tokenizer = "${strataTokenizer}/tokenizer";
-                    args = [
-                      "--model"
-                      "${model}/${model.weights}"
-                      "--ple-gguf"
-                      "${model}/${model.ple}"
-                      "--vision"
-                      "${model}/${model.vision}"
-                      "--max-ctx"
-                      (builtins.toString contextTokens)
-                    ];
-                    qwen4_mtp = "${model}/${model.mtp}";
+                    model_name = modelName;
+                    tokenizer = tokenizerDir;
+                    args = engineArgs;
                   }
-                );
+                  // lib.optionalAttrs (mtpFile != null) { qwen4_mtp = mtpFile; }
+                ) extraConfig;
+
+                configFile = writeText "strata-${modelName}.json" (builtins.toJSON runConfig);
               in
               writeShellApplication {
-                name = "strata-${model.modelName}";
+                name = "strata-${modelName}";
                 text = ''
-                  exec ${lib.getExe strataServer} --config ${config} "$@"
+                  exec ${lib.getExe strataServer} --config ${configFile} \
+                    ${lib.escapeShellArgs extraArgs} "$@"
                 '';
-                passthru = { inherit config; };
+                passthru = { inherit configFile runConfig; };
                 meta = {
-                  description = "Strata server for ${model.modelName}";
+                  description = "Strata server for ${modelName}";
                   license = lib.licenses.mit;
+                  mainProgram = "strata-${modelName}";
                   platforms = [ "x86_64-linux" ];
                 };
               }
             )
             {
               inherit model strataServer strataQ4LiteEngine;
-              strataTokenizer = strataTokenizer model;
+              makeStrataTokenizer = strataTokenizer;
             };
 
         strataMtp = final.callPackage (
@@ -528,6 +584,11 @@
             lib,
             stdenvNoCC,
             python3,
+
+            mtpExperts ? "q2_0",
+            draftVocabFile ? "${strataTools}/share/strata/data/draft_vocab_en.bin",
+            extraArgs ? [ ],
+            extraRuntimeArgs ? [ ],
           }:
           stdenvNoCC.mkDerivation {
             name = "qwen3.8-flash-next-mtp";
@@ -547,18 +608,18 @@
 
               python3 ${strataTools}/share/strata/tools/mtp_pack.py \
                 --src "$TMPDIR/mtp" \
-                --experts q2_0 \
-                --out "$TMPDIR/mtp/mtp-q2_0.gguf"
+                --experts ${lib.escapeShellArg mtpExperts} \
+                --out "$TMPDIR/mtp/experts.gguf" ${lib.escapeShellArgs extraArgs}
 
               python3 ${strataTools}/share/strata/tools/mtp_rt.py \
-                --gguf "$TMPDIR/mtp/mtp-q2_0.gguf" \
-                --out "$out"
+                --gguf "$TMPDIR/mtp/experts.gguf" \
+                --out "$out" ${lib.escapeShellArgs extraRuntimeArgs}
 
-              cp ${strataTools}/share/strata/data/draft_vocab_en.bin "$out/draft_vocab.bin"
+              cp ${draftVocabFile} "$out/draft_vocab.bin"
             '';
 
             meta = {
-              description = "Qwen3.8-Flash-Next MTP draft layer (q2_0, English draft vocab)";
+              description = "Qwen3.8-Flash-Next MTP draft layer";
               license = lib.licenses.mit;
               platforms = [ "x86_64-linux" ];
             };
@@ -566,8 +627,7 @@
         ) { inherit strataMtpSrc strataTools; };
 
         # The engines, tools and server build and run only on x86_64-linux. Keep
-        # the package names flat, and expose the pack step as a function because
-        # it needs a model with `passthru.shard1`.
+        # the package names flat.
         isSupported =
           (final.config.cudaSupport or false) && (final.stdenv.hostPlatform.system or "") == "x86_64-linux";
       in
