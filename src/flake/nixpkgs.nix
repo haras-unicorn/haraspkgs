@@ -39,7 +39,7 @@
                   if inputs ? home-manager then inputs.home-manager else selfLib.lib.inputs.home-manager;
                 config = selfLib.nixpkgs.makeConfig cfg.config;
                 overlays =
-                  lib.optional (specialArgs.__haraspkgsOverlay or true) selfLib.overlays.exported.default
+                  lib.optional (specialArgs.__haraspkgsOverlay or true) selfLib.overlays.flake.default
                   ++ [ config.self.lib.overlays.nixpkgs ]
                   ++ cfg.overlays
                   ++ selfLib.nixpkgs.extraOverlays;

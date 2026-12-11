@@ -133,7 +133,7 @@ let
                 selfLib.lib.filterAttrsByKey "self" true
               );
               nixpkgs = config.self.lib.overlays.overlays.default;
-              exported = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
+              flake = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
                 selfLib.lib.filterAttrsByKey "flake" false
               );
             };
@@ -164,7 +164,7 @@ let
               default.imports = builtins.attrValues exportedModules;
             };
 
-          flake.overlays = config.self.lib.overlays.exported;
+          flake.overlays = config.self.lib.overlays.flake;
 
           _module.args.selfLib = selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
             selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
@@ -173,7 +173,7 @@ let
           perSystem =
             { system, pkgs, ... }:
             let
-              exported = selfLib.overlays.makeOverlayResult pkgs overlays.namespace [
+              flakeResult = selfLib.overlays.makeOverlayResult pkgs overlays.namespace [
                 config.flake.overlays.default
               ];
             in
@@ -189,9 +189,9 @@ let
                     )
                   );
 
-              inherit (exported) packages apps;
+              inherit (flakeResult) packages apps;
 
-              legacyPackages = exported.packages // exported.other;
+              legacyPackages = flakeResult.packages // flakeResult.other;
             };
         };
     };

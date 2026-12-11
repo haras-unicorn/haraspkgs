@@ -97,7 +97,7 @@ Common Nix library and packages I use across my repositories.
   modules read those values without reading downstream flake outputs. Overlay
   `name` and `deps` keep their submodule defaults during bootstrap.
 - **Downstream flakes get the haraspkgs overlay by default.** The `nixpkgs`
-  module adds `selfLib.overlays.exported.default` (the `flake = true` overlays)
+  module adds `selfLib.overlays.flake.default` (the `flake = true` overlays)
   before the flake's own. `makeFlake` takes `haraspkgsOverlay = false` to leave
   it out and passes it on as the `__haraspkgsOverlay` special argument; it is
   not an option, to avoid infinite recursion. This flake sets it to `false`
