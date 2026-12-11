@@ -35,8 +35,21 @@ let
         };
       };
 
+      self.overlays.overlays.dependency = {
+        value = final: _prev: {
+          dependency = final.hello;
+        };
+      };
+
+      self.overlays.overlays.private = {
+        value = final: _prev: {
+          private = final.hello;
+        };
+      };
+
       self.overlays.overlays.hello = {
         flake = true;
+        deps = [ "dependency" ];
         value = final: _prev: {
           hello = final.runCommand "hello" {
             meta = {
@@ -422,6 +435,28 @@ in
         test-downstream-only-overlay-app = {
           expr = downstreamOutputs.apps.${system} ? hello;
           expected = true;
+        };
+
+        test-overlay-dependency-listed = {
+          expr = {
+            package = downstreamOutputs.packages.${system} ? dependency;
+            app = downstreamOutputs.apps.${system} ? dependency;
+          };
+          expected = {
+            package = true;
+            app = true;
+          };
+        };
+
+        test-private-overlay-not-listed = {
+          expr = {
+            package = downstreamOutputs.packages.${system} ? private;
+            app = downstreamOutputs.apps.${system} ? private;
+          };
+          expected = {
+            package = false;
+            app = false;
+          };
         };
 
         test-downstream-only-dev-shell = {
