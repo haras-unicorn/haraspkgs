@@ -19,6 +19,7 @@ included in the default group. It renders GitHub Actions workflows into
 | `workflows.<name>.runsOn`      | string          | `"ubuntu-latest"`        | Runner used without an `os` matrix.                             |
 | `workflows.<name>.jobName`     | string          | `"build"`                | Name of the generated job.                                      |
 | `workflows.<name>.installNix`  | bool            | `true`                   | Add the `cachix/install-nix-action` step.                       |
+| `workflows.<name>.maxJobs`     | int or null     | see below                | Derivations built at once. `null` keeps the action's default.   |
 | `workflows.<name>.steps`       | list of attrs   | `[]`                     | Extra steps appended after the base steps.                      |
 | `workflows.<name>.jobs`        | attrs           | `{}`                     | Extra jobs merged with the generated job.                       |
 | `workflows.<name>.cachix`      | attrs or null   | `haras`/`haras-releases` | Cachix step configuration. `null` skips it.                     |
@@ -37,6 +38,13 @@ They write a udev rule that makes `/dev/kvm` accessible to every user, and set
 settings that `uid-range` builds need. The workflow is rendered with
 `lib.generators.toYAML` and written by the `file` module, which formats it at
 shell entry.
+
+`maxJobs` is written as `max-jobs` before `installNixExtraConfig`, so a
+`max-jobs` set there wins. It defaults to `1` when an enabled check of the same
+shell has `podman.enable`, because several podman daemons at once are flaky on
+CI, and to `null` otherwise. Checks written by hand, for example with
+[`withPodman`](../podman.md), and dev tests are not detected, so set `maxJobs`
+yourself for those.
 
 When a workflow is declared, the module also exposes a `workflows` passthru
 check. It compares each committed `.github/workflows/<name>.yaml` file with the

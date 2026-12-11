@@ -241,6 +241,7 @@
             "testcontainers"
             "udevadm"
             "uids"
+            "ints"
             "userns"
             "userxattr"
             "vaultwarden"
@@ -678,8 +679,12 @@
 
             installable = null;
 
+            # the podman checks here are plain flake checks, which `maxJobs`
+            # does not detect, and parallel podman daemons are flaky on CI
+            maxJobs = 1;
+
             steps = [
-              { run = "nix flake check --show-trace --print-build-logs --max-jobs 1 --keep-going"; }
+              { run = "nix flake check --show-trace --print-build-logs --keep-going"; }
               { run = "nix build --show-trace .#docs"; }
             ];
           };

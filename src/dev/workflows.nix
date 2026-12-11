@@ -13,6 +13,10 @@
         ...
       }:
       let
+        hasPodmanChecks = builtins.any (check: check.enable && check.podman.enable) (
+          builtins.attrValues (lib.attrByPath [ "check" "checks" ] { } config)
+        );
+
         rendered = lib.mapAttrs (name: workflow: selfLib.workflows.render name workflow) config.workflows;
 
         prettier = lib.attrByPath [ "format" "formatters" "prettier" ] null config;
@@ -113,6 +117,13 @@
                       auto-allocate-uids = true
                     '';
                     description = "Extra configuration passed to `install-nix-action`.";
+                  };
+
+                  maxJobs = lib.mkOption {
+                    type = lib.types.nullOr lib.types.ints.positive;
+                    default = if hasPodmanChecks then 1 else null;
+                    defaultText = lib.literalMD "`1` if a check of the shell enables `podman`, otherwise `null`";
+                    description = "Number of derivations the workflow builds at once. `null` keeps the default of `install-nix-action`.";
                   };
 
                   cachix = lib.mkOption {

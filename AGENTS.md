@@ -210,6 +210,12 @@ Common Nix library and packages I use across my repositories.
   workflow with `installNix` on. They are guarded for Linux runners, have no
   options, and the default `installNixExtraConfig` enables `auto-allocate-uids`
   and `cgroups`.
+- **Workflows with container checks build one derivation at a time.**
+  `workflows.<name>.maxJobs` defaults to `1` when an enabled
+  `check.checks.<name>.podman.enable` is in the same shell. It reads only that
+  declaration: detecting `uid-range` across all flake checks would evaluate
+  every check on shell entry. This flake's podman checks are plain flake checks,
+  so it sets `maxJobs = 1` itself.
 - **Podman checks live in `tests/podman.nix`.** They cover the script and hook
   helpers (the hook one runs two official postgres containers through
   testcontainers), running outside a build, and a build without `uid-range`.

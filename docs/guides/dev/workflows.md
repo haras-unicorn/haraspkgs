@@ -37,6 +37,16 @@ runners, and `installNixExtraConfig` turns on `auto-allocate-uids`. VM tests and
 [containers in checks](../podman.md) need them. The steps are skipped when
 `installNix = false` and on runners that are not Linux.
 
+## Limit parallel builds
+
+If a [check](check.md) of the shell has `podman.enable`, the workflow builds one
+derivation at a time. If your container checks are written by hand or are dev
+tests, ask for the same yourself:
+
+```nix
+workflows.check.maxJobs = 1;
+```
+
 ## Use a matrix
 
 Set `matrix` and the job runs on `${{ matrix.os }}`:

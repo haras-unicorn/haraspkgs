@@ -13,9 +13,13 @@
 
         installable = workflow.installable or null;
 
+        maxJobs = workflow.maxJobs or null;
+
         installNixStep = lib.optional (workflow.installNix or true) {
           uses = "cachix/install-nix-action@v31";
-          "with".extra_nix_config = workflow.installNixExtraConfig or "";
+          "with".extra_nix_config =
+            lib.optionalString (maxJobs != null) "max-jobs = ${builtins.toString maxJobs}\n"
+            + (workflow.installNixExtraConfig or "");
         };
 
         cachixStep = lib.optional (cachix != null) {

@@ -122,6 +122,22 @@
       expected = true;
     };
 
+    test-render-max-jobs = {
+      expr = lib.hasInfix ''max-jobs = 1\nsandbox = true'' (
+        selfLib.workflows.render "check" {
+          installable = null;
+          maxJobs = 1;
+          installNixExtraConfig = "sandbox = true";
+        }
+      );
+      expected = true;
+    };
+
+    test-render-without-max-jobs = {
+      expr = lib.hasInfix "max-jobs" (selfLib.workflows.render "check" { installable = null; });
+      expected = false;
+    };
+
     test-render-extra-jobs = {
       expr =
         let

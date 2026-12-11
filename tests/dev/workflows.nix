@@ -25,7 +25,25 @@
         "grep -q 'echo extra-step' .github/workflows/example.yaml"
         "grep -q 'main' .github/workflows/example.yaml"
         "grep -q 'pages' .github/workflows/example.yaml"
+        "! grep -q 'max-jobs' .github/workflows/example.yaml"
       ];
+    };
+  };
+
+  self.devTests.workflows-podman = {
+    flake = true;
+    value = {
+      modules = [
+        {
+          workflows.example = { };
+
+          check.checks.containers = {
+            podman.enable = true;
+            commands = "true";
+          };
+        }
+      ];
+      commands = [ "grep -q 'max-jobs = 1' .github/workflows/example.yaml" ];
     };
   };
 }
