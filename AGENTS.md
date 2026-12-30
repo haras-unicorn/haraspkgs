@@ -140,9 +140,12 @@ Common Nix library and packages I use across my repositories.
   added and the `file` module appends its bwrap overlay with `lib.mkAfter`. Use
   `self.outPath` when a check needs a copy of the repository source.
 - **A `file` entry has one kind of content.** `text`, `ensure`, `source`, `copy`
-  and `bwrap` stay flat options, and the module turns them into the internal
-  `content` attrTag that the rest of it reads. A new way to make a file is a new
-  kind there, not a parallel option set. Common options stay outside the kinds.
+  and `bwrap` are flat options and an assertion allows only one of them. A new
+  way to make a file is another such option, listed in `declaredContent`, not a
+  parallel option set.
+- **Dev module rules that types cannot express are `assertions`.** The dev shell
+  evaluator checks them on `shellHook`, not on the shell as a whole, because the
+  flake reads `passthru` to make its own outputs.
 - **Dev shells do not import from derivation.** Hand a store path to the shell
   or a build step instead of reading it, so nothing is lost to garbage
   collection. Checks and packages may. The check workflow of this repository

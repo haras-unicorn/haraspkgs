@@ -20,7 +20,7 @@
         # NOTE: `bwrap` is filtered on before `enable`, which forces the content
         # of a file. A wrapper asks for these files, and the text of another file
         # can mention that wrapper, so reading every content first would recurse.
-        bwrapFiles = builtins.mapAttrs (_: file: file.content.bwrap) (
+        bwrapFiles = builtins.mapAttrs (_: file: file.bwrap) (
           lib.filterAttrs (_: file: file.bwrap != null && file.enable) config.file
         );
 
@@ -69,34 +69,16 @@
           };
         };
 
-        # What a file can be made of. A file has at most one of these, which
-        # its `content` option enforces.
-        contentKinds = name: {
-          text = {
-            type = lib.types.lines;
-            description = "File text that will be written to `${name}`.";
-          };
-
-          ensure = {
-            type = lib.types.lines;
-            description = "File text that is written only if `${name}` does not exist.";
-          };
-
-          source = {
-            type = lib.types.path;
-            description = "Source file that will be linked to `${name}`, or merged into it when `partial` is set.";
-          };
-
-          copy = {
-            type = lib.types.path;
-            description = "Source file whose text will be written to `${name}`. Unlike reading it into `text`, this does not need the file during evaluation.";
-          };
-
-          bwrap = {
-            type = bwrapType;
-            description = "File bound at `${name}` in every bwrap wrapper of the shell, instead of being written by the shell. `${name}` may start with `~/`.";
-          };
-        };
+        # The options that say what a file is made of. It takes only one of them.
+        declaredContent =
+          file:
+          builtins.filter (kind: file.${kind} != null) [
+            "text"
+            "ensure"
+            "source"
+            "copy"
+            "bwrap"
+          ];
 
         partialKinds = [
           "text"
@@ -107,38 +89,37 @@
 
         partialKind = file: builtins.head (builtins.attrNames file.partial);
 
-        validatePartial =
-          file:
-          lib.assertMsg (
-            file.partial == null
-            || file.content ? text
-            || file.content ? source
-            || file.content ? copy
-          ) ''file."${file.path}".partial needs one of text, source and copy'';
+        enabledFiles = builtins.filter (file: file.enable) files;
 
-        validatePath =
-          file:
-          lib.assertMsg (
-            !(lib.hasPrefix "~/" file.path) || file.content ? bwrap
-          ) ''file."${file.path}": only a bwrap file can be in the home directory'';
-
-        enabledFiles = builtins.map (
-          file:
-          assert validatePartial file;
-          assert validatePath file;
-          file
-        ) (builtins.filter (file: file.enable) files);
+        fileAssertions = file: [
+          {
+            assertion = builtins.length (declaredContent file) <= 1;
+            message = ''file."${file.path}" sets ${lib.concatStringsSep " and " (declaredContent file)}, but a file takes only one of them'';
+          }
+          {
+            assertion =
+              file.partial == null
+              || file.text != null
+              || file.source != null
+              || file.copy != null;
+            message = ''file."${file.path}".partial needs one of text, source and copy'';
+          }
+          {
+            assertion = !(lib.hasPrefix "~/" file.path) || file.bwrap != null;
+            message = ''file."${file.path}": only a bwrap file can be in the home directory'';
+          }
+        ];
 
         textFiles = builtins.filter (
           file:
-          file.content ? text
-          || file.content ? ensure
-          || file.content ? copy
+          file.text != null
+          || file.ensure != null
+          || file.copy != null
           || file.partial != null
         ) enabledFiles;
 
         sourceFiles = builtins.filter (
-          file: file.content ? source && file.partial == null
+          file: file.source != null && file.partial == null
         ) enabledFiles;
 
         partialFiles = builtins.filter (file: file.partial != null) enabledFiles;
@@ -156,13 +137,13 @@
 
         contentFile =
           file:
-          if file.content ? text then
-            pkgs.writeText "file-content" (fileText file.content.text)
-          else if file.content ? ensure then
-            pkgs.writeText "file-content" (fileText file.content.ensure)
+          if file.text != null then
+            pkgs.writeText "file-content" (fileText file.text)
+          else if file.ensure != null then
+            pkgs.writeText "file-content" (fileText file.ensure)
           else
             pkgs.runCommand "file-content" { } (
-              trimCommand (file.content.copy or file.content.source) "\"$out\""
+              trimCommand (if file.copy != null then file.copy else file.source) "\"$out\""
             );
 
         formatCommand = lib.attrByPath [ "format" "command" ] null config;
@@ -311,7 +292,7 @@
             kind =
               if file.partial != null then
                 "partial"
-              else if file.content ? ensure then
+              else if file.ensure != null then
                 "ensure"
               else
                 "text";
@@ -404,12 +385,12 @@
           file:
           let
             name = builtins.unsafeDiscardStringContext (
-              builtins.baseNameOf (toString file.content.source)
+              builtins.baseNameOf (toString file.source)
             );
             destination = "\"$out\"/lib/${lib.escapeShellArg name}";
             package = pkgs.runCommand name { } ''
               mkdir -p "$out"/lib
-              ${trimCommand file.content.source destination}
+              ${trimCommand file.source destination}
               ${lib.optionalString file.executable "chmod +x ${destination}"}
             '';
           in
@@ -459,93 +440,85 @@
           type = lib.types.attrsOf (
             lib.types.submodule (
               { config, name, ... }:
-              let
-                kinds = contentKinds name;
-
-                declared = builtins.filter (kind: config.${kind} != null) (
-                  builtins.attrNames kinds
-                );
-              in
               {
-                options =
-                  builtins.mapAttrs (
-                    _:
-                    { type, description }:
-                    lib.mkOption {
-                      type = lib.types.nullOr type;
-                      default = null;
-                      inherit description;
-                    }
-                  ) kinds
-                  // {
-                    content = lib.mkOption {
-                      type = lib.types.nullOr (
-                        lib.types.attrTag (
-                          builtins.mapAttrs (
-                            _: { type, description }: lib.mkOption { inherit type description; }
-                          ) kinds
-                        )
-                      );
-                      readOnly = true;
-                      internal = true;
-                      description = "What `${name}` is made of.";
-                    };
-
-                    enable = lib.mkOption {
-                      type = lib.types.bool;
-                      default = config.content != null;
-                      defaultText = lib.literalMD "`true` when one of `text`, `ensure`, `source`, `copy` and `bwrap` is set";
-                      description = "Whether to generate the file at `${name}`.";
-                    };
-
-                    partial = lib.mkOption {
-                      type = lib.types.nullOr (
-                        lib.types.attrTag (
-                          lib.genAttrs partialKinds (
-                            kind:
-                            lib.mkOption {
-                              type = lib.types.bool;
-                              description = "Treat the file at `${name}` as ${kind} and merge `text`, `source` or `copy` into it.";
-                            }
-                          )
-                        )
-                      );
-                      default = null;
-                      description = ''
-                        Merge `text`, `source` or `copy` into the existing file at `${name}`
-                        instead of owning it. The tag picks the format: `text` appends the text
-                        when it is missing, and `json`, `toml` and `yaml` merge recursively with
-                        the declared values winning and lists replaced.
-                      '';
-                    };
-
-                    format = lib.mkOption {
-                      type = lib.types.bool;
-                      default = true;
-                      description = "Format the generated text before writing it. When false, the exact text is written and `dev format` leaves the file alone.";
-                    };
-
-                    executable = lib.mkOption {
-                      type = lib.types.bool;
-                      default = false;
-                      description = "Whether to make the generated or linked file executable.";
-                    };
-
-                    ignore = lib.mkOption {
-                      type = lib.types.bool;
-                      default = config.content ? source && config.partial == null;
-                      defaultText = lib.literalMD "`true` for a linked `source` file";
-                      description = "Whether to add the file to the generated .gitignore.";
-                    };
+                options = {
+                  enable = lib.mkOption {
+                    type = lib.types.bool;
+                    default = declaredContent config != [ ];
+                    defaultText = lib.literalMD "`true` when one of `text`, `ensure`, `source`, `copy` and `bwrap` is set";
+                    description = "Whether to generate the file at `${name}`.";
                   };
 
-                config.content =
-                  if declared == [ ] then
-                    null
-                  else if builtins.length declared > 1 then
-                    throw ''file."${name}" sets ${lib.concatStringsSep " and " declared}, but a file takes only one of them''
-                  else
-                    lib.genAttrs declared (kind: config.${kind});
+                  text = lib.mkOption {
+                    type = lib.types.nullOr lib.types.lines;
+                    default = null;
+                    description = "File text that will be written to `${name}`.";
+                  };
+
+                  ensure = lib.mkOption {
+                    type = lib.types.nullOr lib.types.lines;
+                    default = null;
+                    description = "File text that is written only if `${name}` does not exist.";
+                  };
+
+                  source = lib.mkOption {
+                    type = lib.types.nullOr lib.types.path;
+                    default = null;
+                    description = "Source file that will be linked to `${name}`, or merged into it when `partial` is set.";
+                  };
+
+                  copy = lib.mkOption {
+                    type = lib.types.nullOr lib.types.path;
+                    default = null;
+                    description = "Source file whose text will be written to `${name}`. Unlike reading it into `text`, this does not need the file during evaluation.";
+                  };
+
+                  bwrap = lib.mkOption {
+                    type = lib.types.nullOr bwrapType;
+                    default = null;
+                    description = "File bound at `${name}` in every bwrap wrapper of the shell, instead of being written by the shell. `${name}` may start with `~/`.";
+                  };
+
+                  partial = lib.mkOption {
+                    type = lib.types.nullOr (
+                      lib.types.attrTag (
+                        lib.genAttrs partialKinds (
+                          kind:
+                          lib.mkOption {
+                            type = lib.types.bool;
+                            description = "Treat the file at `${name}` as ${kind} and merge `text`, `source` or `copy` into it.";
+                          }
+                        )
+                      )
+                    );
+                    default = null;
+                    description = ''
+                      Merge `text`, `source` or `copy` into the existing file at `${name}`
+                      instead of owning it. The tag picks the format: `text` appends the text
+                      when it is missing, and `json`, `toml` and `yaml` merge recursively with
+                      the declared values winning and lists replaced.
+                    '';
+                  };
+
+                  format = lib.mkOption {
+                    type = lib.types.bool;
+                    default = true;
+                    description = "Format the generated text before writing it. When false, the exact text is written and `dev format` leaves the file alone.";
+                  };
+
+                  executable = lib.mkOption {
+                    type = lib.types.bool;
+                    default = false;
+                    description = "Whether to make the generated or linked file executable.";
+                  };
+
+                  ignore = lib.mkOption {
+                    type = lib.types.bool;
+                    default = config.source != null && config.partial == null;
+                    defaultText = lib.literalMD "`true` for a linked `source` file";
+                    description = "Whether to add the file to the generated .gitignore.";
+                  };
+                };
               }
             )
           );
@@ -553,6 +526,8 @@
 
         config = lib.mkMerge [
           {
+            assertions = lib.concatMap fileAssertions enabledFiles;
+
             nixpkgs.overlays = lib.mkAfter [ bwrapOverlay ];
 
             file.".gitignore".text = lib.mkIf (ignoreText != "") (lib.mkBefore ignoreText);

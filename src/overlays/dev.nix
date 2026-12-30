@@ -76,7 +76,12 @@
                 env
                 passthru
                 ;
-              shellHook = selfLib.dev.concatCommands config.shellHook;
+              # Checked here and not around the shell, because the flake reads
+              # `passthru` to make its own outputs, which assertions may use.
+              # The option is missing without the assertions module.
+              shellHook = pkgs.lib.asserts.checkAssertWarn (config.assertions or [ ]) [ ] (
+                selfLib.dev.concatCommands config.shellHook
+              );
             }
           ) devShells;
       in

@@ -22,7 +22,7 @@ the default group. It provides `file.<path>` options for repository files.
 <!-- markdownlint-enable MD013 -->
 
 The content of a file is one of `text`, `ensure`, `source`, `copy` and `bwrap`.
-Setting more than one for the same path is an evaluation error.
+Setting more than one for the same path fails an [assertion](assertions.md).
 
 None of `text`, `ensure`, `source` and `copy` is read during evaluation. The
 shell hook and the check get store paths, so `source` and `copy` can be build
