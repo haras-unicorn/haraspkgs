@@ -8,17 +8,12 @@ The evaluator reads only those fields from the merged dev-module config and
 passes them to `pkgs.mkShell`. Options owned by other modules, such as `file`,
 are configuration for those modules and never become derivation attributes.
 
-## Package set and global files
+## Package set
 
 The shell module does not take `pkgs` directly. It recreates `_module.args.pkgs`
 from `config.nixpkgs`, so shell modules can add overlays without evaluating a
 second flake layer. The base overlays come first, user overlays are merged in
-the middle, and the global-bwrap overlay is appended last.
-
-That final overlay wraps `makeBubblewrapWrapper` and merges `bwrap.files` into
-each call. It is lazy: the files are read only when a wrapper is built. This is
-how EditorConfig, CSpell, and other configuration reach every wrapped tool
-without a committed file.
+the middle, and overlays that use `lib.mkAfter` come last.
 
 ## Shell hook language
 

@@ -13,6 +13,8 @@
 
         installable = workflow.installable or null;
 
+        devShell = workflow.devShell or null;
+
         maxJobs = workflow.maxJobs or null;
 
         installNixStep = lib.optional (workflow.installNix or true) {
@@ -46,6 +48,12 @@
           }
         ];
 
+        # `print-dev-env` builds what the shell needs without running its hook,
+        # which would rewrite generated files before later steps check them.
+        devShellStep = lib.optional (devShell != null) {
+          run = "nix print-dev-env --show-trace --option allow-import-from-derivation false .#${devShell} > /dev/null";
+        };
+
         installableStep = lib.optional (installable != null) {
           run = "nix build --show-trace ${installable}";
         };
@@ -59,12 +67,16 @@
         ++ installNixStep
         ++ cachixStep
         ++ runnerSteps
+        ++ devShellStep
         ++ installableStep
         ++ (workflow.steps or [ ]);
 
         baseJob = {
           "runs-on" =
-            if matrix != null && matrix ? os then "\${{ matrix.os }}" else workflow.runsOn or "ubuntu-latest";
+            if matrix != null && matrix ? os then
+              "\${{ matrix.os }}"
+            else
+              workflow.runsOn or "ubuntu-latest";
           steps = baseSteps;
         }
         // lib.optionalAttrs (matrix != null) {
@@ -74,7 +86,9 @@
         rendered = {
           name = workflow.name or name;
           on = workflow.on or { };
-          permissions = lib.recursiveUpdate { contents = "read"; } (workflow.permissions or { });
+          permissions = lib.recursiveUpdate { contents = "read"; } (
+            workflow.permissions or { }
+          );
           jobs = lib.recursiveUpdate { ${jobName} = baseJob; } (workflow.jobs or { });
         }
         // lib.optionalAttrs ((workflow.env or { }) != { }) {

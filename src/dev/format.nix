@@ -11,7 +11,9 @@
         ...
       }:
       let
-        formatters = lib.filterAttrs (_: formatter: formatter.enable) config.format.formatters;
+        formatters = lib.filterAttrs (
+          _: formatter: formatter.enable
+        ) config.format.formatters;
 
         treefmtConfig = (pkgs.formats.toml { }).generate "haraspkgs-treefmt.toml" {
           global.excludes = config.format.excludes;
@@ -26,7 +28,9 @@
         runtimeInputs = [
           config.format.treefmtPackage
         ]
-        ++ lib.flatten (builtins.map (formatter: formatter.packages) (builtins.attrValues formatters))
+        ++ lib.flatten (
+          builtins.map (formatter: formatter.packages) (builtins.attrValues formatters)
+        )
         ++ config.format.packages;
 
         formatterPackage = pkgs.writeShellApplication {

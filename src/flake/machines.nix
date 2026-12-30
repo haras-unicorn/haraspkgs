@@ -14,7 +14,9 @@
       {
         options.self = {
           nixosModules = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default.default = {
               value = { };
             };
@@ -22,7 +24,9 @@
           };
 
           homeModules = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default.default = {
               value = { };
             };
@@ -30,13 +34,17 @@
           };
 
           nixosConfigurations = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default = { };
             description = "NixOS modules as NixOS configurations";
           };
 
           homeConfigurations = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default = { };
             description = "Home Manager modules as Home configurations";
           };

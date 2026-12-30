@@ -29,6 +29,14 @@ For each enabled entry in `check.checks`, the module:
 The commands use the same type as `shellHook`. `check.packages` and the check's
 own `packages` become `nativeBuildInputs`.
 
+## Import from derivation
+
+When any check is enabled, `dev check-ifd [shell]` builds what a dev shell needs
+with import from derivation banned. The shell is `default` when not given. A
+shell that passes can be fetched from a cache as a whole. It is not part of
+`dev check` or `nix flake check`, because a build cannot run `nix`. The
+[workflows module](workflows.md) does the same on CI with `devShell`.
+
 ## Containers
 
 With `podman.enable = true` the check derivation is wrapped with

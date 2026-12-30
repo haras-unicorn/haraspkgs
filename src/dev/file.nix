@@ -13,7 +13,72 @@
         ...
       }:
       let
-        files = builtins.map ({ name, value }: value // { path = name; }) (lib.attrsToList config.file);
+        files = builtins.map ({ name, value }: value // { path = name; }) (
+          lib.attrsToList config.file
+        );
+
+        # NOTE: `bwrap` is filtered on before `enable`, which forces the content
+        # of a file. A wrapper asks for these files, and the text of another file
+        # can mention that wrapper, so reading every content first would recurse.
+        bwrapFiles = builtins.mapAttrs (_: file: file.bwrap) (
+          lib.filterAttrs (_: file: file.bwrap != null && file.enable) config.file
+        );
+
+        bwrapOverlay = _final: prev: {
+          ${selfLib.overlays.namespace} = (prev.${selfLib.overlays.namespace} or { }) // {
+            makeBubblewrapWrapper =
+              args:
+              let
+                makeBubblewrapWrapper =
+                  (prev.${selfLib.overlays.namespace} or { }).makeBubblewrapWrapper
+                    or (throw "makeBubblewrapWrapper is missing; make sure self.overlays.shell is in nixpkgs.overlays");
+
+                globalFiles = if args.globalFiles or true then bwrapFiles else { };
+              in
+              makeBubblewrapWrapper (
+                builtins.removeAttrs args [ "globalFiles" ]
+                // {
+                  files = globalFiles // (args.files or { });
+                }
+              );
+          };
+        };
+
+        bwrapType = lib.types.submodule {
+          options = {
+            mode = lib.mkOption {
+              type = lib.types.enum [
+                "ro"
+                "rw"
+              ];
+              default = "ro";
+              description = "Bind mode.";
+            };
+
+            source = lib.mkOption {
+              type = lib.types.nullOr (lib.types.either lib.types.path lib.types.package);
+              default = null;
+              description = "Store path or derivation bound at the destination.";
+            };
+
+            text = lib.mkOption {
+              type = lib.types.nullOr lib.types.lines;
+              default = null;
+              description = "Text written to the store and bound at the destination.";
+            };
+          };
+        };
+
+        # The options that say what a file is made of. It takes only one of them.
+        declaredContent =
+          file:
+          builtins.filter (kind: file.${kind} != null) [
+            "text"
+            "ensure"
+            "source"
+            "copy"
+            "bwrap"
+          ];
 
         partialKinds = [
           "text"
@@ -24,46 +89,74 @@
 
         partialKind = file: builtins.head (builtins.attrNames file.partial);
 
-        validatePartial =
-          file:
-          lib.assertMsg (
-            file.partial == null || ((file.text != null) != (file.source != null) && file.ensure == null)
-          ) ''file."${file.path}".partial needs exactly one of text and source, and no ensure'';
+        enabledFiles = builtins.filter (file: file.enable) files;
 
-        enabledFiles = builtins.map (
-          file:
-          assert validatePartial file;
-          file
-        ) (builtins.filter (file: file.enable) files);
+        fileAssertions = file: [
+          {
+            assertion = builtins.length (declaredContent file) <= 1;
+            message = ''file."${file.path}" sets ${lib.concatStringsSep " and " (declaredContent file)}, but a file takes only one of them'';
+          }
+          {
+            assertion =
+              file.partial == null
+              || file.text != null
+              || file.source != null
+              || file.copy != null;
+            message = ''file."${file.path}".partial needs one of text, source and copy'';
+          }
+          {
+            assertion = !(lib.hasPrefix "~/" file.path) || file.bwrap != null;
+            message = ''file."${file.path}": only a bwrap file can be in the home directory'';
+          }
+        ];
 
         textFiles = builtins.filter (
-          file: file.text != null || file.ensure != null || file.partial != null
+          file:
+          file.text != null
+          || file.ensure != null
+          || file.copy != null
+          || file.partial != null
         ) enabledFiles;
 
-        sourceFiles = builtins.filter (file: file.source != null && file.partial == null) enabledFiles;
+        sourceFiles = builtins.filter (
+          file: file.source != null && file.partial == null
+        ) enabledFiles;
 
         partialFiles = builtins.filter (file: file.partial != null) enabledFiles;
 
         needsYq = builtins.any (file: partialKind file != "text") partialFiles;
 
-        fileContent =
+        fileText = text: (lib.trim text) + "\n";
+
+        # `fileText` for a file that only exists in the store. It runs as a build
+        # step, because reading the file here would be import from derivation,
+        # and nothing would keep the file from being garbage collected.
+        trimCommand =
+          source: destination:
+          "sed -z 's/^[[:space:]]*//; s/[[:space:]]*$/\\n/' ${lib.escapeShellArg "${source}"} > ${destination}";
+
+        contentFile =
           file:
           if file.text != null then
-            file.text
+            pkgs.writeText "file-content" (fileText file.text)
           else if file.ensure != null then
-            file.ensure
+            pkgs.writeText "file-content" (fileText file.ensure)
           else
-            builtins.readFile file.source;
-
-        fileText = text: (lib.trim text) + "\n";
+            pkgs.runCommand "file-content" { } (
+              trimCommand (if file.copy != null then file.copy else file.source) "\"$out\""
+            );
 
         formatCommand = lib.attrByPath [ "format" "command" ] null config;
 
-        formatBinary = lib.optionalString (formatCommand != null) "${formatCommand}/bin/format";
+        formatBinary = lib.optionalString (
+          formatCommand != null
+        ) "${formatCommand}/bin/format";
 
         formatterFor = file: if file.format then formatBinary else "";
 
-        unformattedPaths = builtins.map (file: file.path) (builtins.filter (file: !file.format) textFiles);
+        unformattedPaths = builtins.map (file: file.path) (
+          builtins.filter (file: !file.format) textFiles
+        );
 
         mergeFunction = ''
           __haraspkgs_merge_partial() {
@@ -131,7 +224,16 @@
           }
         '';
 
+        readFunction = ''
+          __haraspkgs_read_content() {
+            __haraspkgs_content="$(cat -- "$1" && printf x)" || return 1
+            __haraspkgs_content="''${__haraspkgs_content%x}"
+          }
+        '';
+
         writeFunctions = ''
+          ${readFunction}
+
           ${formatFunction}
 
           __haraspkgs_write_file() {
@@ -157,50 +259,67 @@
             fi
           }
 
-          __haraspkgs_ensure_file() {
+          __haraspkgs_write_text() {
+            local path="$1" source="$2" executable="$3" formatter="$4"
+
+            __haraspkgs_read_content "$source" || return 1
+            __haraspkgs_write_file "$path" "$__haraspkgs_content" "$executable" "$formatter"
+          }
+
+          __haraspkgs_write_ensure() {
             if [ ! -f "$1" ]; then
-              __haraspkgs_write_file "$@"
+              __haraspkgs_write_text "$@"
             fi
           }
 
           ${mergeFunction}
 
           __haraspkgs_write_partial() {
-            local path="$1" content="$2" executable="$3" formatter="$4" kind="$5"
+            local path="$1" source="$2" executable="$3" formatter="$4" kind="$5"
 
-            __haraspkgs_merge_partial "$path" "$content" "$kind" || return 1
+            __haraspkgs_read_content "$source" || return 1
+            __haraspkgs_merge_partial "$path" "$__haraspkgs_content" "$kind" || return 1
             __haraspkgs_write_file "$path" "$__haraspkgs_merged" "$executable" "$formatter"
           }
         '';
 
-        writeCall =
-          file:
+        # Calls `__haraspkgs_write_*` or `__haraspkgs_check_*`, which take the
+        # same arguments. The content is passed as a store path, so the scripts
+        # do not have to contain, and shellcheck, every file's text.
+        fileCall =
+          action: file:
           let
-            writer =
+            kind =
               if file.partial != null then
-                "__haraspkgs_write_partial"
-              else if file.text != null then
-                "__haraspkgs_write_file"
+                "partial"
+              else if file.ensure != null then
+                "ensure"
               else
-                "__haraspkgs_ensure_file";
+                "text";
           in
           builtins.concatStringsSep " " (
-            [ writer ]
-            ++ builtins.map lib.escapeShellArg [
-              file.path
-              (fileText (fileContent file))
-              (lib.optionalString file.executable "1")
-              (formatterFor file)
-            ]
-            ++ lib.optional (file.partial != null) (partialKind file)
+            [ "__haraspkgs_${action}_${kind}" ]
+            ++ builtins.map lib.escapeShellArg (
+              [
+                file.path
+                (builtins.toString (contentFile file))
+                (lib.optionalString file.executable "1")
+                (formatterFor file)
+              ]
+              ++ lib.optional (file.partial != null) (partialKind file)
+            )
           );
 
-        writeCalls = builtins.concatStringsSep "\n" (builtins.map writeCall textFiles);
+        writeCalls = builtins.concatStringsSep "\n" (
+          builtins.map (fileCall "write") textFiles
+        );
 
         # Ignored files are not in the repository source a check runs on.
         checkedFiles = builtins.filter (file: !file.ignore) textFiles;
 
         checkFunction = ''
+          ${readFunction}
+
           ${formatFunction}
 
           ${mergeFunction}
@@ -231,50 +350,24 @@
           }
 
           __haraspkgs_check_text() {
-            local path="$1" source="$2" executable="$3" formatter="$4" content
+            local path="$1" source="$2" executable="$3" formatter="$4"
 
-            content="$(cat -- "$source" && printf x)" || return 1
-            __haraspkgs_check_content "$path" "''${content%x}" "$executable" "$formatter"
+            __haraspkgs_read_content "$source" || return 1
+            __haraspkgs_check_content "$path" "$__haraspkgs_content" "$executable" "$formatter"
           }
 
           __haraspkgs_check_partial() {
-            local path="$1" source="$2" executable="$3" formatter="$4" kind="$5" content
+            local path="$1" source="$2" executable="$3" formatter="$4" kind="$5"
 
-            content="$(cat -- "$source" && printf x)" || return 1
-            __haraspkgs_merge_partial "$path" "''${content%x}" "$kind" || return 1
+            __haraspkgs_read_content "$source" || return 1
+            __haraspkgs_merge_partial "$path" "$__haraspkgs_content" "$kind" || return 1
             __haraspkgs_check_content "$path" "$__haraspkgs_merged" "$executable" "$formatter"
           }
         '';
 
-        # The expected text goes through a store file so the script that embeds
-        # the check does not have to contain, and shellcheck, every file's text.
-        checkCall =
-          file:
-          let
-            expected = pkgs.writeText "expected" (fileText (fileContent file));
-            checker =
-              if file.partial != null then
-                "__haraspkgs_check_partial"
-              else if file.text != null then
-                "__haraspkgs_check_text"
-              else
-                "__haraspkgs_check_ensure";
-            arguments =
-              if file.partial == null && file.text == null then
-                [ file.path ]
-              else
-                [
-                  file.path
-                  (builtins.toString expected)
-                  (lib.optionalString file.executable "1")
-                  (formatterFor file)
-                ]
-                ++ lib.optional (file.partial != null) (partialKind file);
-          in
-          builtins.concatStringsSep " " ([ checker ] ++ builtins.map lib.escapeShellArg arguments)
-          + " || status=1";
-
-        checkCalls = builtins.concatStringsSep "\n" (builtins.map checkCall checkedFiles);
+        checkCalls = builtins.concatStringsSep "\n" (
+          builtins.map (file: "${fileCall "check" file} || status=1") checkedFiles
+        );
 
         linkFunction = ''
           __haraspkgs_link_file() {
@@ -291,19 +384,20 @@
         linkFiles = builtins.map (
           file:
           let
-            name = builtins.baseNameOf (toString file.source);
-            destination = "/lib/${name}";
-            package = pkgs.writeTextFile {
-              inherit name;
-              inherit destination;
-              executable = file.executable;
-              text = fileText (builtins.readFile file.source);
-            };
+            name = builtins.unsafeDiscardStringContext (
+              builtins.baseNameOf (toString file.source)
+            );
+            destination = "\"$out\"/lib/${lib.escapeShellArg name}";
+            package = pkgs.runCommand name { } ''
+              mkdir -p "$out"/lib
+              ${trimCommand file.source destination}
+              ${lib.optionalString file.executable "chmod +x ${destination}"}
+            '';
           in
           file
           // {
             inherit package;
-            source = "${package}${destination}";
+            target = "${package}/lib/${name}";
           }
         ) sourceFiles;
 
@@ -313,7 +407,7 @@
             builtins.concatStringsSep " " [
               "__haraspkgs_link_file"
               (lib.escapeShellArg file.path)
-              (lib.escapeShellArg file.source)
+              (lib.escapeShellArg file.target)
             ]
           ) linkFiles
         );
@@ -332,7 +426,9 @@
         ignoreText = builtins.concatStringsSep "\n" (
           lib.sortOn lib.id (
             builtins.map (file: "/${file.path}") (
-              builtins.filter (file: file.path != ".gitignore" && file.enable && file.ignore) files
+              builtins.filter (
+                file: file.path != ".gitignore" && file.enable && file.ignore
+              ) files
             )
           )
         );
@@ -348,10 +444,8 @@
                 options = {
                   enable = lib.mkOption {
                     type = lib.types.bool;
-                    default = config.text != null || config.source != null || config.ensure != null;
-                    defaultText = lib.literalExpression ''
-                      config.text != null || config.source != null || config.ensure != null
-                    '';
+                    default = declaredContent config != [ ];
+                    defaultText = lib.literalMD "`true` when one of `text`, `ensure`, `source`, `copy` and `bwrap` is set";
                     description = "Whether to generate the file at `${name}`.";
                   };
 
@@ -373,6 +467,18 @@
                     description = "Source file that will be linked to `${name}`, or merged into it when `partial` is set.";
                   };
 
+                  copy = lib.mkOption {
+                    type = lib.types.nullOr lib.types.path;
+                    default = null;
+                    description = "Source file whose text will be written to `${name}`. Unlike reading it into `text`, this does not need the file during evaluation.";
+                  };
+
+                  bwrap = lib.mkOption {
+                    type = lib.types.nullOr bwrapType;
+                    default = null;
+                    description = "File bound at `${name}` in every bwrap wrapper of the shell, instead of being written by the shell. `${name}` may start with `~/`.";
+                  };
+
                   partial = lib.mkOption {
                     type = lib.types.nullOr (
                       lib.types.attrTag (
@@ -380,17 +486,17 @@
                           kind:
                           lib.mkOption {
                             type = lib.types.bool;
-                            description = "Treat the file at `${name}` as ${kind} and merge `text` or `source` into it.";
+                            description = "Treat the file at `${name}` as ${kind} and merge `text`, `source` or `copy` into it.";
                           }
                         )
                       )
                     );
                     default = null;
                     description = ''
-                      Merge `text` or `source` into the existing file at `${name}` instead of
-                      owning it. The tag picks the format: `text` appends the text when it is
-                      missing, and `json`, `toml` and `yaml` merge recursively with the declared
-                      values winning and lists replaced. Needs exactly one of `text` and `source`.
+                      Merge `text`, `source` or `copy` into the existing file at `${name}`
+                      instead of owning it. The tag picks the format: `text` appends the text
+                      when it is missing, and `json`, `toml` and `yaml` merge recursively with
+                      the declared values winning and lists replaced.
                     '';
                   };
 
@@ -409,7 +515,7 @@
                   ignore = lib.mkOption {
                     type = lib.types.bool;
                     default = config.source != null && config.partial == null;
-                    defaultText = lib.literalExpression "config.source != null && config.partial == null";
+                    defaultText = lib.literalMD "`true` for a linked `source` file";
                     description = "Whether to add the file to the generated .gitignore.";
                   };
                 };
@@ -420,6 +526,10 @@
 
         config = lib.mkMerge [
           {
+            assertions = lib.concatMap fileAssertions enabledFiles;
+
+            nixpkgs.overlays = lib.mkAfter [ bwrapOverlay ];
+
             file.".gitignore".text = lib.mkIf (ignoreText != "") (lib.mkBefore ignoreText);
 
             packages =

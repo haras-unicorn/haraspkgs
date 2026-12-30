@@ -11,7 +11,8 @@
         cfg = config.virtualisation;
         name = config.system.name;
 
-        envFile = if cfg.environmentFile != null then cfg.environmentFile else pkgs.emptyFile;
+        envFile =
+          if cfg.environmentFile != null then cfg.environmentFile else pkgs.emptyFile;
       in
       {
         options.virtualisation = {

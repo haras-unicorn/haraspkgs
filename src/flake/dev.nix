@@ -23,13 +23,17 @@ in
       {
         options = {
           self.devModules = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default = { };
             description = "Development shell modules.";
           };
 
           self.devShells = lib.mkOption {
-            type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+            type = lib.types.attrsOf (
+              lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+            );
             default = { };
             description = "Named development shells.";
           };
@@ -45,12 +49,16 @@ in
           let
             makeDevShellAttrs =
               pkgs: devShells:
-              (pkgs.extend selfLib.overlays.overlays.dev).${selfLib.overlays.namespace}.evaluateDevShellAttrs (
-                specialArgs
-                // {
-                  inherit self inputs;
-                }
-              ) ([ config.self.lib.devModules.default ] ++ haraspkgsModules) devShells;
+              (pkgs.extend selfLib.overlays.overlays.dev)
+              .${selfLib.overlays.namespace}.evaluateDevShellAttrs
+                (
+                  specialArgs
+                  // {
+                    inherit self inputs;
+                  }
+                )
+                ([ config.self.lib.devModules.default ] ++ haraspkgsModules)
+                devShells;
           in
           {
             self.lib = {
@@ -85,20 +93,24 @@ in
                 );
 
                 checks =
-                  selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system} "checks"
+                  selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system}
+                    "checks"
                     lib.isDerivation;
 
                 packages =
-                  selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system} "packages"
+                  selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system}
+                    "packages"
                     lib.isDerivation;
 
-                apps = selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system} "apps" (
-                  value:
-                  value ? type
-                  && value.type == "app"
-                  && value ? program
-                  && (builtins.isString value.program || builtins.isPath value.program)
-                );
+                apps =
+                  selfLib.dev.extractPassthruDevShellAttrs config.flake.devShells.${system} "apps"
+                    (
+                      value:
+                      value ? type
+                      && value.type == "app"
+                      && value ? program
+                      && (builtins.isString value.program || builtins.isPath value.program)
+                    );
 
                 formatter = lib.mkIf (
                   config.flake.devShells.${system} ? default

@@ -17,7 +17,10 @@
         git = config.git;
 
         gitignoreInput =
-          if inputs ? github-gitignore then inputs.github-gitignore else selfLib.lib.inputs.github-gitignore;
+          if inputs ? github-gitignore then
+            inputs.github-gitignore
+          else
+            selfLib.lib.inputs.github-gitignore;
 
         patternsText = lib.trim git.ignore.patterns;
 
@@ -108,9 +111,8 @@
               # that the shell stages for other wrappers would show up in
               # `git status` as an untracked file
               globalFiles = false;
-              # NOTE: git opens an editor and a pager, which stop when they read
-              # the terminal from another process group
-              nixpakModule.bubblewrap.sharePgid = true;
+              # git opens an editor and a pager
+              tui = true;
               runtimeInputs = [ git.package ] ++ lib.optional (cliPackage != null) cliPackage;
               env = {
                 GIT_CONFIG_COUNT = "1";

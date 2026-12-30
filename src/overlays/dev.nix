@@ -30,7 +30,9 @@
                     };
 
                     overlays = lib.mkOption {
-                      type = lib.types.listOf (lib.types.functionTo (lib.types.functionTo lib.types.raw));
+                      type = lib.types.listOf (
+                        lib.types.functionTo (lib.types.functionTo lib.types.raw)
+                      );
                       default = [ ];
                       description = "Overlays used to recreate the shell package set.";
                     };
@@ -74,7 +76,13 @@
                 env
                 passthru
                 ;
-              shellHook = selfLib.dev.concatCommands config.shellHook;
+
+              # Checked here and not around the shell, because the flake reads
+              # `passthru` to make its own outputs, which assertions may use.
+              # The option is missing without the assertions module.
+              shellHook = pkgs.lib.asserts.checkAssertWarn (config.assertions or [ ]) [ ] (
+                selfLib.dev.concatCommands config.shellHook
+              );
             }
           ) devShells;
       in
@@ -154,15 +162,19 @@
         makeCheckCommands =
           { checks, ... }:
           let
-            podman = builtins.any ({ value, ... }: value.podman.enable) (final.lib.attrsToList checks);
+            podman = builtins.any ({ value, ... }: value.podman.enable) (
+              final.lib.attrsToList checks
+            );
 
-            images = builtins.concatMap ({ value, ... }: value.podman.images) (final.lib.attrsToList checks);
+            images = builtins.concatMap ({ value, ... }: value.podman.images) (
+              final.lib.attrsToList checks
+            );
           in
-          builtins.map (name: {
-            header = "check ${name}";
-            text =
-              if podman then
-                builtins.readFile (
+          builtins.map
+            (name: {
+              header = "check ${name}";
+              text =
+                if podman then
                   final.lib.getExe (
                     final.${selfLib.overlays.namespace}.makePodmanScript {
                       name = "check-command";
@@ -170,10 +182,14 @@
                       inherit images;
                     }
                   )
-                )
-              else
-                selfLib.dev.concatCommands checks.${name}.commands;
-          }) (builtins.filter (name: checks.${name}.commands != [ ]) (builtins.attrNames checks));
+                else
+                  selfLib.dev.concatCommands checks.${name}.commands;
+            })
+            (
+              builtins.filter (name: checks.${name}.commands != [ ]) (
+                builtins.attrNames checks
+              )
+            );
       };
   };
 }

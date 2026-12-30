@@ -371,9 +371,16 @@
           }
         );
 
+        # nixfmt does not read EditorConfig
+        nixfmtArguments = [
+          "--width"
+          (builtins.toString config.editorconfig.settings."*".max_line_length)
+        ];
+
         nixfmtWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "nixfmt";
           package = pkgs.nixfmt;
+          arguments = nixfmtArguments;
         };
 
         prettierWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
@@ -404,9 +411,7 @@
         hxWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "hx";
           package = pkgs.helix;
-          # NOTE: an editor stops when it reads the terminal from another process
-          # group
-          nixpakModule.bubblewrap.sharePgid = true;
+          tui = true;
           files = {
             "~/.cache/helix" = {
               mode = "rw";
@@ -457,9 +462,9 @@
         ]
         ++ external;
 
-        bwrap.files = {
-          "cspell.yaml".source = cspellRoot;
-          "src/cspell.yaml".source = cspellSrc;
+        file = {
+          "cspell.yaml".bwrap.source = cspellRoot;
+          "src/cspell.yaml".bwrap.source = cspellSrc;
         };
 
         nushell.enable = true;
@@ -547,7 +552,7 @@
               servers = [ "nil" ];
               formatter = {
                 command = lib.getExe pkgs.nixfmt;
-                arguments = [
+                arguments = nixfmtArguments ++ [
                   "--filename"
                   "%{buffer_name}"
                 ];
@@ -695,6 +700,8 @@
             # does not detect, and parallel podman daemons are flaky on CI
             maxJobs = 1;
 
+            devShell = "default";
+
             steps = [
               { run = "nix flake check --show-trace --print-build-logs --keep-going"; }
               { run = "nix build --show-trace .#docs"; }
@@ -822,8 +829,10 @@
   perSystem =
     { pkgs, ... }:
     {
-      packages.docs = pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
-        mdbook build -d "$out" ${../docs}
-      '';
+      packages.docs =
+        pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; }
+          ''
+            mdbook build -d "$out" ${../docs}
+          '';
     };
 }

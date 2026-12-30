@@ -61,7 +61,8 @@
             };
           }
           {
-            imports = (import-tree.addPath ./src).files ++ (import-tree.addPath ./tests).files;
+            imports =
+              (import-tree.addPath ./src).files ++ (import-tree.addPath ./tests).files;
           };
     in
     bootstrapped.lib.makeFlake {

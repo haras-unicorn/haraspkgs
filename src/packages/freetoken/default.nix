@@ -92,37 +92,40 @@
             ;
         };
 
-        pythonSet = (final.callPackage pyproject-nix.build.packages { inherit python; }).overrideScope (
-          lib.composeManyExtensions [
-            pyproject-build-systems.overlays.wheel
-            (workspace.mkPyprojectOverlay {
-              sourcePreference = "wheel";
-              inherit dependencies;
-            })
+        pythonSet =
+          (final.callPackage pyproject-nix.build.packages { inherit python; })
+          .overrideScope
             (
-              _final: prev:
-              lib.mergeAttrsList (
-                map (
-                  name:
-                  lib.optionalAttrs (prev ? ${name}) {
-                    ${name} = prev.${name}.overrideAttrs (old: {
-                      autoPatchelfIgnoreMissingDeps = true;
-                      autoPatchelfFlags = [ "--preserve-origin" ];
-                      # NOTE: bake /run/opengl-driver/lib into the runtime search
-                      # path of the CUDA shared objects, exactly like nixpkgs'
-                      # `torch-bin`, so the driver libraries are found without a
-                      # global LD_LIBRARY_PATH. Appended after the build system's
-                      # autoPatchelfHook so auto-patchelf does not overwrite it.
-                      nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [
-                        final.autoAddDriverRunpath
-                      ];
-                    });
-                  }
-                ) autoPatchelfPackages
-              )
-            )
-          ]
-        );
+              lib.composeManyExtensions [
+                pyproject-build-systems.overlays.wheel
+                (workspace.mkPyprojectOverlay {
+                  sourcePreference = "wheel";
+                  inherit dependencies;
+                })
+                (
+                  _final: prev:
+                  lib.mergeAttrsList (
+                    map (
+                      name:
+                      lib.optionalAttrs (prev ? ${name}) {
+                        ${name} = prev.${name}.overrideAttrs (old: {
+                          autoPatchelfIgnoreMissingDeps = true;
+                          autoPatchelfFlags = [ "--preserve-origin" ];
+                          # NOTE: bake /run/opengl-driver/lib into the runtime search
+                          # path of the CUDA shared objects, exactly like nixpkgs'
+                          # `torch-bin`, so the driver libraries are found without a
+                          # global LD_LIBRARY_PATH. Appended after the build system's
+                          # autoPatchelfHook so auto-patchelf does not overwrite it.
+                          nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [
+                            final.autoAddDriverRunpath
+                          ];
+                        });
+                      }
+                    ) autoPatchelfPackages
+                  )
+                )
+              ]
+            );
 
         engineVenv = pythonSet.mkVirtualEnv "freetoken-engine-env" dependencies;
 

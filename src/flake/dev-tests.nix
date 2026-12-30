@@ -27,13 +27,15 @@ in
 
         makeDevTest =
           pkgs: name: devTest:
-          (pkgs.extend selfLib.overlays.overlays.dev).${selfLib.overlays.namespace}.makeDevTest {
-            inherit name;
-            inherit (devTest) value;
-            moduleArgs = devModuleArgs;
-            devModules = [ config.self.lib.devModules.default ] ++ haraspkgsModules;
-            source = self.outPath;
-          };
+          (pkgs.extend selfLib.overlays.overlays.dev)
+          .${selfLib.overlays.namespace}.makeDevTest
+            {
+              inherit name;
+              inherit (devTest) value;
+              moduleArgs = devModuleArgs;
+              devModules = [ config.self.lib.devModules.default ] ++ haraspkgsModules;
+              source = self.outPath;
+            };
       in
       {
         options.self.devTests = lib.mkOption {
@@ -89,7 +91,8 @@ in
             { pkgs, ... }:
             {
               checks = lib.mapAttrs' (
-                name: devTest: lib.nameValuePair "dev-test-${name}" (makeDevTest pkgs name devTest)
+                name: devTest:
+                lib.nameValuePair "dev-test-${name}" (makeDevTest pkgs name devTest)
               ) (selfLib.lib.filterAttrsByKey "flake" false config.self.devTests);
             };
         };

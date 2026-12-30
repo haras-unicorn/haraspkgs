@@ -36,6 +36,11 @@
               },
               {
                 "run":
+                  "nix print-dev-env --show-trace --option
+                  allow-import-from-derivation false .#default > /dev/null",
+              },
+              {
+                "run":
                   "nix flake check --show-trace --print-build-logs --keep-going",
               },
               { "run": "nix build --show-trace .#docs" },

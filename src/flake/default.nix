@@ -17,7 +17,8 @@ let
     if builtins.isAttrs lhs && builtins.isAttrs rhs then
       lhs
       // builtins.mapAttrs (
-        name: value: if lhs ? ${name} then mergeRecursiveAttrs lhs.${name} value else value
+        name: value:
+        if lhs ? ${name} then mergeRecursiveAttrs lhs.${name} value else value
       ) rhs
     else if builtins.isList lhs && builtins.isList rhs then
       lhs ++ rhs
@@ -29,7 +30,9 @@ let
     description = "nested attribute set with recursive attribute set merging and list concatenation";
     descriptionClass = "noun";
     check = value: lib.isAttrs value;
-    merge = _loc: defs: lib.foldl' mergeRecursiveAttrs { } (builtins.map (def: def.value) defs);
+    merge =
+      _loc: defs:
+      lib.foldl' mergeRecursiveAttrs { } (builtins.map (def: def.value) defs);
   };
 
   baseModule =
@@ -48,7 +51,9 @@ let
         };
 
         flakeModules = lib.mkOption {
-          type = lib.types.attrsOf (lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule));
+          type = lib.types.attrsOf (
+            lib.types.submodule (selfLib.lib.selfSubmodule lib.types.deferredModule)
+          );
           default.default = {
             value = { };
           };
@@ -70,7 +75,9 @@ let
                 { name, ... }:
                 {
                   imports = [
-                    (selfLib.lib.selfSubmodule (lib.types.functionTo (lib.types.functionTo lib.types.attrs)))
+                    (selfLib.lib.selfSubmodule (
+                      lib.types.functionTo (lib.types.functionTo lib.types.attrs)
+                    ))
                   ];
 
                   options = {
@@ -115,7 +122,9 @@ let
           overlays = config.self.overlays;
         in
         {
-          self.assertions = [ (selfLib.overlays.makeUndefinedDepsAssertion overlays.overlays) ];
+          self.assertions = [
+            (selfLib.overlays.makeUndefinedDepsAssertion overlays.overlays)
+          ];
 
           self.flakeModules.base = {
             self = false;
@@ -129,9 +138,9 @@ let
             };
             overlays = {
               namespace = overlays.namespace;
-              overlays = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
-                selfLib.lib.filterAttrsByKey "self" true
-              );
+              overlays =
+                selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays
+                  (selfLib.lib.filterAttrsByKey "self" true);
               nixpkgs = config.self.lib.overlays.overlays.default;
               flake = selfLib.overlays.makeOverlayAttrs overlays.namespace overlays.overlays (
                 selfLib.lib.filterAttrsByKey "flake" false
@@ -139,14 +148,19 @@ let
             };
           }
           // lib.genAttrs config.systems (system: {
-            overlays = selfLib.overlays.makeOverlayResult config.self.lib.pkgs.${system} overlays.namespace [
-              config.self.lib.overlays.overlays.default
-            ];
+            overlays =
+              selfLib.overlays.makeOverlayResult config.self.lib.pkgs.${system}
+                overlays.namespace
+                [
+                  config.self.lib.overlays.overlays.default
+                ];
           });
 
           flake.lib = {
             selfModules = builtins.map ({ value, ... }: value) (
-              builtins.attrValues (selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.flakeModules)
+              builtins.attrValues (
+                selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.flakeModules
+              )
             );
           }
           // (selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
@@ -166,9 +180,10 @@ let
 
           flake.overlays = config.self.lib.overlays.flake;
 
-          _module.args.selfLib = selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-            selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib
-          );
+          _module.args.selfLib = selfLib.lib.filterAttrsRecursiveByKeys [
+            "self"
+            "flake"
+          ] (selfLib.lib.filterAttrsRecursiveByKey "self" true config.self.lib);
 
           perSystem =
             { system, pkgs, ... }:
@@ -185,7 +200,9 @@ let
                   ))
                   (
                     selfLib.lib.filterAttrsRecursiveByKeys [ "self" "flake" ] (
-                      selfLib.lib.filterAttrsRecursiveByKey "self" true (config.self.lib.${system} or { })
+                      selfLib.lib.filterAttrsRecursiveByKey "self" true (
+                        config.self.lib.${system} or { }
+                      )
                     )
                   );
 
@@ -201,13 +218,25 @@ let
       modules ? [ ],
       inputs,
       specialArgs ? { },
-      flake-parts ? (if inputs ? flake-parts then inputs.flake-parts else selfLib.lib.inputs.flake-parts),
-      import-tree ? (if inputs ? import-tree then inputs.import-tree else selfLib.lib.inputs.import-tree),
+      flake-parts ? (
+        if inputs ? flake-parts then
+          inputs.flake-parts
+        else
+          selfLib.lib.inputs.flake-parts
+      ),
+      import-tree ? (
+        if inputs ? import-tree then
+          inputs.import-tree
+        else
+          selfLib.lib.inputs.import-tree
+      ),
       haraspkgsOverlay ? true,
       ...
     }@attrs:
     let
-      flatModules = lib.flatten (if builtins.isList modules then modules else [ modules ]);
+      flatModules = lib.flatten (
+        if builtins.isList modules then modules else [ modules ]
+      );
 
       # builtins.isPath is false for strings such as "${self}/src"
       modulePaths = builtins.filter (
@@ -234,7 +263,9 @@ let
       expandModule =
         module:
         if
-          builtins.isPath module && builtins.pathExists module && builtins.readFileType module == "directory"
+          builtins.isPath module
+          && builtins.pathExists module
+          && builtins.readFileType module == "directory"
         then
           (import-tree.addPath module).files
         else

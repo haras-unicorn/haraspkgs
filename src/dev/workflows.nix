@@ -17,7 +17,9 @@
           builtins.attrValues (lib.attrByPath [ "check" "checks" ] { } config)
         );
 
-        rendered = lib.mapAttrs (name: workflow: selfLib.workflows.render name workflow) config.workflows;
+        rendered = lib.mapAttrs (
+          name: workflow: selfLib.workflows.render name workflow
+        ) config.workflows;
 
         prettier = lib.attrByPath [ "format" "formatters" "prettier" ] null config;
 
@@ -36,7 +38,9 @@
 
         renderedDir = pkgs.runCommand "rendered-workflows" { } ''
           mkdir -p $out
-          ${lib.concatStrings (builtins.map (file: "cp ${file.path} $out/${file.name}\n") renderedFiles)}
+          ${lib.concatStrings (
+            builtins.map (file: "cp ${file.path} $out/${file.name}\n") renderedFiles
+          )}
         '';
 
         workflowsCheck = pkgs.runCommand "workflows-check" { } ''
@@ -117,6 +121,12 @@
                       auto-allocate-uids = true
                     '';
                     description = "Extra configuration passed to `install-nix-action`.";
+                  };
+
+                  devShell = lib.mkOption {
+                    type = lib.types.nullOr lib.types.str;
+                    default = null;
+                    description = "Dev shell the workflow builds with import from derivation banned. Null skips the step.";
                   };
 
                   maxJobs = lib.mkOption {

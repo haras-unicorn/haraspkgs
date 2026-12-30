@@ -21,7 +21,6 @@ the default dev module group. It declares the fields shared by every shell.
 | `nixpkgs.system`         | string          | shell system            | System used to recreate the package set.      |
 | `nixpkgs.config`         | attrs           | shell config            | Nixpkgs configuration.                        |
 | `nixpkgs.overlays`       | list of overlay | `[]`                    | Extra overlays, applied after the flake ones. |
-| `bwrap.files`            | attrs           | `{}`                    | Files bound into every wrapped command.       |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -37,15 +36,8 @@ one. Set `bashInteractive.enable = false` to leave it out.
 `_module.args.pkgs` is recreated with
 `import shellPkgs.path { inherit (config.nixpkgs) system config overlays; }`.
 The base overlays are prepended with `lib.mkBefore`, user overlays are merged in
-the middle, and the global-bwrap overlay is appended with `lib.mkAfter`. The
-global overlay wraps `harasPackages.makeBubblewrapWrapper` so every wrapper
-receives `config.bwrap.files`; it stays lazy and only reads those files when a
-wrapper is called. A wrapper that should not receive them passes
-`globalFiles = false` to `makeBubblewrapWrapper`; its own `files` still apply.
-
-Each `bwrap.files.<path>` entry is a submodule with `mode` (`"ro"`, the
-default), and an optional `source` or `text`. `source` and `text` are mutually
-exclusive, and `mode = "rw"` cannot use them.
+the middle, and overlays of dev modules that use `lib.mkAfter` come last. The
+[file module](file.md) adds one that way, for its wrapper files.
 
 ## Commands
 

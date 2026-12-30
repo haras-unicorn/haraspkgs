@@ -202,7 +202,8 @@
             ${builtins.unsafeDiscardStringContext marker}.path = true;
           };
         in
-        builtins.any builtins.hasContext (selfLib.dev.repositoryPaths root [ contextual ]).dirs;
+        builtins.any builtins.hasContext
+          (selfLib.dev.repositoryPaths root [ contextual ]).dirs;
       expected = false;
     };
 

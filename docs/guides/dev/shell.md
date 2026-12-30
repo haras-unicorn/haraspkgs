@@ -68,10 +68,8 @@ overlay list, so a shell-local overlay is visible to every module that takes
 }
 ```
 
-Files that every wrapped command should see belong in `bwrap.files`. Each value
-has a `mode` and an optional `source` or `text`. The wrapper stages them outside
-the checkout and exposes them through a read-only overlay lower layer for the
-command.
+Files that every wrapped command should see belong in `file.<path>.bwrap`, see
+the [file module](file.md).
 
 ## Hook language
 

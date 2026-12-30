@@ -111,11 +111,15 @@ standard input, and `nixpakModule` to change the sandbox with any
 
 ```nix
 {
-  nixpakModule.bubblewrap.sharePgid = true;
+  nixpakModule =
+    { sloth, ... }:
+    {
+      bubblewrap.bind.rw = [ (sloth.concat' sloth.homeDir "/.cargo") ];
+    };
 }
 ```
 
-That one is needed for programs that read the terminal, such as editors.
+Set `tui = true` for programs that read the terminal, such as editors.
 
 ```nix
 {

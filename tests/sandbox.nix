@@ -181,10 +181,12 @@
             -- ${appSession}
         '';
 
-        sandbox-mcp = sandboxCheck "sandbox-mcp" [ pkgs.harasPackages.mcp-server-filesystem-bwrap ] ''
-          FS_BASE_DIR="$PWD/served" mcp-server-filesystem-bwrap </dev/null \
-            || fail "the filesystem server did not start"
-        '';
+        sandbox-mcp =
+          sandboxCheck "sandbox-mcp" [ pkgs.harasPackages.mcp-server-filesystem-bwrap ]
+            ''
+              FS_BASE_DIR="$PWD/served" mcp-server-filesystem-bwrap </dev/null \
+                || fail "the filesystem server did not start"
+            '';
       };
     };
 }

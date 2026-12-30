@@ -53,7 +53,7 @@
         };
 
         config = lib.mkIf covenant.enable {
-          file.${covenant.path}.text = builtins.readFile source;
+          file.${covenant.path}.copy = source;
         };
       };
   };

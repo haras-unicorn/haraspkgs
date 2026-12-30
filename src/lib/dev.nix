@@ -4,7 +4,8 @@
   self.lib.dev = {
     commands =
       let
-        normalizeCommand = value: if builtins.isString value then { text = value; } else value;
+        normalizeCommand =
+          value: if builtins.isString value then { text = value; } else value;
       in
       lib.mkOptionType {
         name = "commands";
@@ -14,11 +15,15 @@
           let
             oneCheck =
               value:
-              builtins.isString value || (builtins.isAttrs value && value ? text && builtins.isString value.text);
+              builtins.isString value
+              || (builtins.isAttrs value && value ? text && builtins.isString value.text);
           in
           value: oneCheck value || (builtins.isList value && builtins.all oneCheck value);
         merge =
-          _loc: defs: builtins.map normalizeCommand (lib.flatten (builtins.map (def: def.value) defs));
+          _loc: defs:
+          builtins.map normalizeCommand (
+            lib.flatten (builtins.map (def: def.value) defs)
+          );
       };
 
     concatCommands =
@@ -48,23 +53,31 @@
             commandText = trim (
               if builtins.isString command then
                 command
-              else if builtins.isAttrs command && command ? text && builtins.isString command.text then
+              else if
+                builtins.isAttrs command && command ? text && builtins.isString command.text
+              then
                 command.text
               else
                 ""
             );
             commandDepth =
-              if builtins.isAttrs command && command ? depth && builtins.isInt command.depth then
+              if
+                builtins.isAttrs command && command ? depth && builtins.isInt command.depth
+              then
                 command.depth
               else
                 1;
             commandPrompt =
-              if builtins.isAttrs command && command ? prompt && builtins.isString command.prompt then
+              if
+                builtins.isAttrs command && command ? prompt && builtins.isString command.prompt
+              then
                 command.prompt
               else
                 lib.strings.replicate commandDepth ">";
             commandHeader = lib.trim (
-              if builtins.isAttrs command && command ? header && builtins.isString command.header then
+              if
+                builtins.isAttrs command && command ? header && builtins.isString command.header
+              then
                 "${commandPrompt} ${command.header}"
               else
                 builtins.concatStringsSep "\n" (
@@ -86,7 +99,10 @@
             command:
             (builtins.isString command && command != "")
             || (
-              builtins.isAttrs command && command ? text && builtins.isString command.text && command.text != ""
+              builtins.isAttrs command
+              && command ? text
+              && builtins.isString command.text
+              && command.text != ""
             )
           ) commands
         );
@@ -108,7 +124,9 @@
       let
         prefix = "${root}/";
 
-        inRepository = builtins.filter (path: lib.hasPrefix prefix (builtins.toString path)) paths;
+        inRepository = builtins.filter (
+          path: lib.hasPrefix prefix (builtins.toString path)
+        ) paths;
 
         isDirectory = path: builtins.readFileType path == "directory";
 
@@ -116,11 +134,16 @@
         # the prefix from a string like "${self}/src" keeps the context of the
         # whole source, which would make the dev shell depend on it.
         relative =
-          path: builtins.unsafeDiscardStringContext (lib.removePrefix prefix (builtins.toString path));
+          path:
+          builtins.unsafeDiscardStringContext (
+            lib.removePrefix prefix (builtins.toString path)
+          );
       in
       {
         dirs = builtins.map relative (builtins.filter isDirectory inRepository);
-        files = builtins.map relative (builtins.filter (path: !(isDirectory path)) inRepository);
+        files = builtins.map relative (
+          builtins.filter (path: !(isDirectory path)) inRepository
+        );
       };
   };
 }

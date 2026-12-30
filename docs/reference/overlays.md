@@ -97,23 +97,25 @@ pkgs.harasPackages.makeBubblewrapWrapper {
   };
   runtimeInputs = [ ];
   network = false;
+  tui = false;
   nixpakModule = { };
 }
 ```
 
 <!-- markdownlint-disable MD013 -->
 
-| Argument        | Type               | Default             | Description                                                                |
-| --------------- | ------------------ | ------------------- | -------------------------------------------------------------------------- |
-| `package`       | package            | required            | Tool executed by the wrapper.                                              |
-| `name`          | string             | `<package>-wrapped` | Wrapper derivation name.                                                   |
-| `arguments`     | list of string     | `[]`                | Fixed arguments inserted before the caller's `"$@"`.                       |
-| `env`           | attrs of string    | `{}`                | Environment variables exported by the wrapper.                             |
-| `stdin`         | path or null       | `null`              | File redirected to the wrapped command's standard input.                   |
-| `files`         | attrs of submodule | `{}`                | Files staged in an overlay or bound, relative to the project root or `~/`. |
-| `runtimeInputs` | list of package    | `[]`                | Extra commands available to the wrapper.                                   |
-| `network`       | bool               | `false`             | Use the `network` profile instead of the `local` one.                      |
-| `nixpakModule`  | nixpak module      | `{}`                | Merged with the profile; takes any [nixpak] option.                        |
+| Argument        | Type               | Default             | Description                                                                 |
+| --------------- | ------------------ | ------------------- | --------------------------------------------------------------------------- |
+| `package`       | package            | required            | Tool executed by the wrapper.                                               |
+| `name`          | string             | `<package>-wrapped` | Wrapper derivation name.                                                    |
+| `arguments`     | list of string     | `[]`                | Fixed arguments inserted before the caller's `"$@"`.                        |
+| `env`           | attrs of string    | `{}`                | Environment variables exported by the wrapper.                              |
+| `stdin`         | path or null       | `null`              | File redirected to the wrapped command's standard input.                    |
+| `files`         | attrs of submodule | `{}`                | Files staged in an overlay or bound, relative to the project root or `~/`.  |
+| `runtimeInputs` | list of package    | `[]`                | Extra commands available to the wrapper.                                    |
+| `network`       | bool               | `false`             | Use the `network` profile instead of the `local` one.                       |
+| `tui`           | bool               | `false`             | Share the process group of the caller, for programs that read the terminal. |
+| `nixpakModule`  | nixpak module      | `{}`                | Merged with the profile; takes any [nixpak] option.                         |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -159,8 +161,7 @@ over them. The values of the profiles are defaults, so a module sets them
 plainly, and its lists add to theirs.
 
 The sandbox runs in its own process group. A program that reads the terminal,
-such as an editor or a pager, stops there, so set `bubblewrap.sharePgid = true`
-for it.
+such as an editor or a pager, stops there, so set `tui = true` for it.
 
 Files with `source` or `text` are symlinked into a temporary staging directory
 under `$XDG_CACHE_HOME/haraspkgs` (default `~/.cache/haraspkgs`) and exposed as
@@ -175,9 +176,9 @@ directly; cleanup still happens. This is what lets dev tests exercise wrappers
 in CI, and `HARASPKGS_MATERIALIZE` does the same for any environment where
 nested `bwrap` is unavailable.
 
-The shell overlay merges global `bwrap.files` into every wrapper; explicit
-`files` entries win for the same key. `stdin`, `network`, and `nixpakModule` are
-static.
+In a dev shell the [file module](dev/file.md) merges its `bwrap` files into
+every wrapper; explicit `files` entries win for the same key. `stdin`,
+`network`, `tui`, and `nixpakModule` are static.
 
 Home entries are bound separately from the repository overlay. A bound `~/` path
 is created with `mkdir -p` if missing and then bound with its configured mode. A

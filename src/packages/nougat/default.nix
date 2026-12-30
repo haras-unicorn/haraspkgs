@@ -55,9 +55,9 @@
             "torchvision"
             "triton"
           ]
-          ++ builtins.filter (name: lib.hasPrefix "nvidia-" name || lib.hasPrefix "cuda-" name) (
-            builtins.map (package: package.name) uvLock.package
-          );
+          ++ builtins.filter (
+            name: lib.hasPrefix "nvidia-" name || lib.hasPrefix "cuda-" name
+          ) (builtins.map (package: package.name) uvLock.package);
 
         # NOTE: the CUDA wheels link against libraries that are either shipped
         # inside a sibling wheel, provided by the NVIDIA driver at runtime, or
@@ -75,7 +75,9 @@
                 ${name} = prev.${name}.overrideAttrs (old: {
                   autoPatchelfIgnoreMissingDeps = true;
                   autoPatchelfFlags = [ "--preserve-origin" ];
-                  nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.autoAddDriverRunpath ];
+                  nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [
+                    final.autoAddDriverRunpath
+                  ];
                 });
               }
             ) (cudaWheelNames uvLock)
@@ -126,20 +128,23 @@
               inherit uvLock pyproject;
             };
 
-            pythonSet = (final.callPackage pyproject-nix.build.packages { inherit python; }).overrideScope (
-              lib.composeManyExtensions (
-                [
-                  pyproject-build-systems.overlays.default
-                  (workspace.mkPyprojectOverlay {
-                    sourcePreference = "wheel";
-                    inherit dependencies;
-                  })
-                  nativeOverrides
-                  torchOverrides
-                ]
-                ++ lib.optional cuda (cudaOverrides uvLock)
-              )
-            );
+            pythonSet =
+              (final.callPackage pyproject-nix.build.packages { inherit python; })
+              .overrideScope
+                (
+                  lib.composeManyExtensions (
+                    [
+                      pyproject-build-systems.overlays.default
+                      (workspace.mkPyprojectOverlay {
+                        sourcePreference = "wheel";
+                        inherit dependencies;
+                      })
+                      nativeOverrides
+                      torchOverrides
+                    ]
+                    ++ lib.optional cuda (cudaOverrides uvLock)
+                  )
+                );
 
             venv = pythonSet.mkVirtualEnv "nougat-env" dependencies;
           in

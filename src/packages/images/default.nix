@@ -31,6 +31,8 @@
             finalImageTag = image.tag;
           };
       in
-      final.lib.mapAttrs' (name: image: final.lib.nameValuePair "image-${name}" (pull name image)) images;
+      final.lib.mapAttrs' (
+        name: image: final.lib.nameValuePair "image-${name}" (pull name image)
+      ) images;
   };
 }

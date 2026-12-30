@@ -14,7 +14,8 @@
 
         system = final.stdenv.hostPlatform.system;
 
-        bun2nixFlake = (if inputs ? bun2nix then inputs else selfLib.lib.inputs).bun2nix;
+        bun2nixFlake =
+          (if inputs ? bun2nix then inputs else selfLib.lib.inputs).bun2nix;
 
         bun2nix = bun2nixFlake.packages.${system}.default;
 
