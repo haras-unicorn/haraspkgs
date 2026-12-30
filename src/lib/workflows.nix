@@ -13,15 +13,14 @@
 
         installable = workflow.installable or null;
 
+        devShell = workflow.devShell or null;
+
         maxJobs = workflow.maxJobs or null;
 
         installNixStep = lib.optional (workflow.installNix or true) {
           uses = "cachix/install-nix-action@v31";
           "with".extra_nix_config =
             lib.optionalString (maxJobs != null) "max-jobs = ${builtins.toString maxJobs}\n"
-            + lib.optionalString (
-              !(workflow.importFromDerivation or true)
-            ) "allow-import-from-derivation = false\n"
             + (workflow.installNixExtraConfig or "");
         };
 
@@ -49,6 +48,12 @@
           }
         ];
 
+        # `print-dev-env` builds what the shell needs without running its hook,
+        # which would rewrite generated files before later steps check them.
+        devShellStep = lib.optional (devShell != null) {
+          run = "nix print-dev-env --show-trace --option allow-import-from-derivation false .#${devShell} > /dev/null";
+        };
+
         installableStep = lib.optional (installable != null) {
           run = "nix build --show-trace ${installable}";
         };
@@ -62,6 +67,7 @@
         ++ installNixStep
         ++ cachixStep
         ++ runnerSteps
+        ++ devShellStep
         ++ installableStep
         ++ (workflow.steps or [ ]);
 

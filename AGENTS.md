@@ -145,7 +145,8 @@ Common Nix library and packages I use across my repositories.
   kind there, not a parallel option set. Common options stay outside the kinds.
 - **Dev shells do not import from derivation.** Hand a store path to the shell
   or a build step instead of reading it, so nothing is lost to garbage
-  collection. The check workflow of this repository bans it.
+  collection. Checks and packages may. The check workflow of this repository
+  verifies it with `workflows.check.devShell`.
 - **Breaking changes are fine when they make the API coherent.** haraspkgs has
   one user so far and migrations are mechanical.
 - **Generated text is formatted at shell entry and written only on change.**

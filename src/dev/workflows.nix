@@ -123,10 +123,10 @@
                     description = "Extra configuration passed to `install-nix-action`.";
                   };
 
-                  importFromDerivation = lib.mkOption {
-                    type = lib.types.bool;
-                    default = true;
-                    description = "Whether the Nix of the job may import from derivation.";
+                  devShell = lib.mkOption {
+                    type = lib.types.nullOr lib.types.str;
+                    default = null;
+                    description = "Dev shell the workflow builds with import from derivation banned. Null skips the step.";
                   };
 
                   maxJobs = lib.mkOption {

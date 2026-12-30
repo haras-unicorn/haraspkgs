@@ -12,8 +12,7 @@
                 "with":
                   {
                     "extra_nix_config":
-                      "max-jobs = 1\nallow-import-from-derivation =
-                      false\nexperimental-features = nix-command flakes
+                      "max-jobs = 1\nexperimental-features = nix-command flakes
                       auto-allocate-uids cgroups\nauto-allocate-uids = true\n",
                   },
               },
@@ -34,6 +33,11 @@
                   /proc/sys/kernel/apparmor_restrict_unprivileged_userns ];
                   then\n  sudo sysctl -w
                   kernel.apparmor_restrict_unprivileged_userns=0\nfi\n",
+              },
+              {
+                "run":
+                  "nix print-dev-env --show-trace --option
+                  allow-import-from-derivation false .#default > /dev/null",
               },
               {
                 "run":

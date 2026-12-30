@@ -700,7 +700,7 @@
             # does not detect, and parallel podman daemons are flaky on CI
             maxJobs = 1;
 
-            importFromDerivation = false;
+            devShell = "default";
 
             steps = [
               { run = "nix flake check --show-trace --print-build-logs --keep-going"; }

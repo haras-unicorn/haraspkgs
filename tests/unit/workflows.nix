@@ -143,14 +143,21 @@
       expected = false;
     };
 
-    test-render-without-import-from-derivation = {
-      expr = lib.hasInfix "allow-import-from-derivation = false" (
+    test-render-dev-shell = {
+      expr = lib.hasInfix "allow-import-from-derivation false .#default" (
         selfLib.workflows.render "check" {
           installable = null;
-          importFromDerivation = false;
+          devShell = "default";
         }
       );
       expected = true;
+    };
+
+    test-render-without-dev-shell = {
+      expr = lib.hasInfix "print-dev-env" (
+        selfLib.workflows.render "check" { installable = null; }
+      );
+      expected = false;
     };
 
     test-render-extra-jobs = {
