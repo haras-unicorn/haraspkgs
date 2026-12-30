@@ -15,6 +15,7 @@
           files ? { },
           runtimeInputs ? [ ],
           network ? false,
+          tui ? false,
           nixpakModule ? { },
         }:
         let
@@ -193,6 +194,9 @@
             inherit package;
             modules = [
               profile
+              # A program that reads the terminal from another process group
+              # stops, so a terminal program has to share the one of its caller.
+              (lib.optionalAttrs tui { bubblewrap.sharePgid = true; })
               nixpakModule
             ];
           };

@@ -96,7 +96,7 @@ Common Nix library and packages I use across my repositories.
   profile, or `.network` when the command needs the host network. Callers
   override with a nixpak module (`nixpakModule`), never with raw `bwrap`
   arguments. `makeBubblewrapWrapper` takes `network = true` to select the
-  network profile.
+  network profile, and `tui = true` for programs that read the terminal.
 - **Programs with a window use `self.lib.nixpak.makeAppLauncher`.** Its `app`
   profile starts with an empty home, runtime directory and environment, and
   allows nothing on D-Bus but the file chooser portal. Do not widen D-Bus
