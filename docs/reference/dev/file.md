@@ -21,13 +21,30 @@ the default group. It provides `file.<path>` options for repository files.
 
 <!-- markdownlint-enable MD013 -->
 
-The content of a file is one of `text`, `ensure`, `source` and `copy`. Setting
-more than one for the same path is an evaluation error.
+The content of a file is one of `text`, `ensure`, `source`, `copy` and `bwrap`.
+Setting more than one for the same path is an evaluation error.
 
-None of them is read during evaluation. The shell hook and the check get store
-paths, so `source` and `copy` can be build outputs or downloads without import
-from derivation, and the files stay alive as long as the shell does. Prefer
-`copy` over `text = builtins.readFile path`.
+None of `text`, `ensure`, `source` and `copy` is read during evaluation. The
+shell hook and the check get store paths, so `source` and `copy` can be build
+outputs or downloads without import from derivation, and the files stay alive as
+long as the shell does. Prefer `copy` over `text = builtins.readFile path`.
+
+## Wrapper files
+
+A `bwrap` file is not written by the shell. It is bound at its path in every
+[`makeBubblewrapWrapper`](../overlays.md) command of the shell, so it exists
+only while such a command runs. Its path may start with `~/` for a file in
+`$HOME`, which no other kind of file can.
+
+`file.<path>.bwrap` is a submodule with `mode` (`"ro"`, the default, or `"rw"`)
+and an optional `source` or `text`. `source` and `text` are mutually exclusive,
+and `mode = "rw"` cannot use them. `partial`, `format`, `executable` and
+`ignore` have no effect on a wrapper file.
+
+The module adds an overlay that wraps `harasPackages.makeBubblewrapWrapper` so
+every wrapper receives these files. It is lazy and only reads them when a
+wrapper is called. A wrapper that should not receive them passes
+`globalFiles = false`; its own `files` still apply.
 
 ## Behavior
 

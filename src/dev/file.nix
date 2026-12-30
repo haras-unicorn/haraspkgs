@@ -17,6 +17,58 @@
           lib.attrsToList config.file
         );
 
+        # NOTE: `bwrap` is filtered on before `enable`, which forces the content
+        # of a file. A wrapper asks for these files, and the text of another file
+        # can mention that wrapper, so reading every content first would recurse.
+        bwrapFiles = builtins.mapAttrs (_: file: file.content.bwrap) (
+          lib.filterAttrs (_: file: file.bwrap != null && file.enable) config.file
+        );
+
+        bwrapOverlay = _final: prev: {
+          ${selfLib.overlays.namespace} = (prev.${selfLib.overlays.namespace} or { }) // {
+            makeBubblewrapWrapper =
+              args:
+              let
+                makeBubblewrapWrapper =
+                  (prev.${selfLib.overlays.namespace} or { }).makeBubblewrapWrapper
+                    or (throw "makeBubblewrapWrapper is missing; make sure self.overlays.shell is in nixpkgs.overlays");
+
+                globalFiles = if args.globalFiles or true then bwrapFiles else { };
+              in
+              makeBubblewrapWrapper (
+                builtins.removeAttrs args [ "globalFiles" ]
+                // {
+                  files = globalFiles // (args.files or { });
+                }
+              );
+          };
+        };
+
+        bwrapType = lib.types.submodule {
+          options = {
+            mode = lib.mkOption {
+              type = lib.types.enum [
+                "ro"
+                "rw"
+              ];
+              default = "ro";
+              description = "Bind mode.";
+            };
+
+            source = lib.mkOption {
+              type = lib.types.nullOr (lib.types.either lib.types.path lib.types.package);
+              default = null;
+              description = "Store path or derivation bound at the destination.";
+            };
+
+            text = lib.mkOption {
+              type = lib.types.nullOr lib.types.lines;
+              default = null;
+              description = "Text written to the store and bound at the destination.";
+            };
+          };
+        };
+
         # What a file can be made of. A file has at most one of these, which
         # its `content` option enforces.
         contentKinds = name: {
@@ -39,6 +91,11 @@
             type = lib.types.path;
             description = "Source file whose text will be written to `${name}`. Unlike reading it into `text`, this does not need the file during evaluation.";
           };
+
+          bwrap = {
+            type = bwrapType;
+            description = "File bound at `${name}` in every bwrap wrapper of the shell, instead of being written by the shell. `${name}` may start with `~/`.";
+          };
         };
 
         partialKinds = [
@@ -59,9 +116,16 @@
             || file.content ? copy
           ) ''file."${file.path}".partial needs one of text, source and copy'';
 
+        validatePath =
+          file:
+          lib.assertMsg (
+            !(lib.hasPrefix "~/" file.path) || file.content ? bwrap
+          ) ''file."${file.path}": only a bwrap file can be in the home directory'';
+
         enabledFiles = builtins.map (
           file:
           assert validatePartial file;
+          assert validatePath file;
           file
         ) (builtins.filter (file: file.enable) files);
 
@@ -430,7 +494,7 @@
                     enable = lib.mkOption {
                       type = lib.types.bool;
                       default = config.content != null;
-                      defaultText = lib.literalMD "`true` when one of `text`, `ensure`, `source` and `copy` is set";
+                      defaultText = lib.literalMD "`true` when one of `text`, `ensure`, `source`, `copy` and `bwrap` is set";
                       description = "Whether to generate the file at `${name}`.";
                     };
 
@@ -489,6 +553,8 @@
 
         config = lib.mkMerge [
           {
+            nixpkgs.overlays = lib.mkAfter [ bwrapOverlay ];
+
             file.".gitignore".text = lib.mkIf (ignoreText != "") (lib.mkBefore ignoreText);
 
             packages =

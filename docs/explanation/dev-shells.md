@@ -64,9 +64,9 @@ Dev shells start from the flake's package set, including the overlays declared
 through `self.nixpkgs.overlays`. The shell overlay is also added to the list,
 and the shell module recreates `pkgs` from the resulting overlay list. That adds
 `harasPackages.makeBubblewrapWrapper` for in-shell `bwrap` wrappers; the same
-overlay is part of the flake's own package set for now. The global-bwrap overlay
-is appended last, so it can inject `bwrap.files` into every wrapper. See
-[the shell overlay](overlays.md#the-shell-overlay).
+overlay is part of the flake's own package set for now. The file module appends
+an overlay last, so it can inject `file.<path>.bwrap` files into every wrapper.
+See [the shell overlay](overlays.md#the-shell-overlay).
 
 ## Testing
 

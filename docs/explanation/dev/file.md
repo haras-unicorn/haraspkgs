@@ -7,6 +7,18 @@ The `file` module turns option definitions into shell-hook commands. It owns
 - a pre-hook command block for links and writes,
 - generated `.gitignore` text for paths with `ignore = true`.
 
+## One file, one kind of content
+
+`text`, `ensure`, `source`, `copy` and `bwrap` are different answers to the same
+question, what a file is made of, so a file has at most one. The options stay
+flat because they are short to write and `enable` and the other common options
+sit next to them. The module turns them into one internal `attrTag`, and the
+rest of the module reads only that.
+
+The overlay that hands `bwrap` files to wrappers looks at `bwrap` before it
+looks at anything else of a file. The text of one file may mention a wrapper,
+and reading every file's content to find the wrapper files would then recurse.
+
 ## Write only on change
 
 The shell hook never rewrites a file that is already right. For each `text`

@@ -175,9 +175,9 @@ directly; cleanup still happens. This is what lets dev tests exercise wrappers
 in CI, and `HARASPKGS_MATERIALIZE` does the same for any environment where
 nested `bwrap` is unavailable.
 
-The shell overlay merges global `bwrap.files` into every wrapper; explicit
-`files` entries win for the same key. `stdin`, `network`, and `nixpakModule` are
-static.
+In a dev shell the [file module](dev/file.md) merges its `bwrap` files into
+every wrapper; explicit `files` entries win for the same key. `stdin`,
+`network`, and `nixpakModule` are static.
 
 Home entries are bound separately from the repository overlay. A bound `~/` path
 is created with `mkdir -p` if missing and then bound with its configured mode. A

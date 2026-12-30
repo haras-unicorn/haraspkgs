@@ -2,7 +2,7 @@
 
 The `editorconfig` module is exported through `flake.devModules.editorconfig`
 and included in the default dev module group. It contributes an EditorConfig
-file to the shell's global bwrap files instead of writing a repository file.
+file to the wrapper files of the shell instead of writing a repository file.
 
 ## Options
 
@@ -30,7 +30,7 @@ written as lowercase `true` or `false`; integers use their decimal form.
 
 ## Outputs
 
-- `bwrap.files.<path>.text` contains the rendered configuration.
+- `file.<path>.bwrap.text` contains the rendered configuration.
 - Wrapped commands stage the file outside the checkout and expose it through a
   read-only overlay lower layer; the repository never keeps a copy.
 - The module does not add packages or CLI commands.

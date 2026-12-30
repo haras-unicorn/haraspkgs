@@ -29,7 +29,7 @@
         (
           { pkgs, lib, ... }:
           {
-            bwrap.files."global-config.txt".text = "global\n";
+            file."global-config.txt".bwrap.text = "global\n";
             git = {
               enable = true;
               hooks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {

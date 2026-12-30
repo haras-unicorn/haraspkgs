@@ -457,9 +457,9 @@
         ]
         ++ external;
 
-        bwrap.files = {
-          "cspell.yaml".source = cspellRoot;
-          "src/cspell.yaml".source = cspellSrc;
+        file = {
+          "cspell.yaml".bwrap.source = cspellRoot;
+          "src/cspell.yaml".bwrap.source = cspellSrc;
         };
 
         nushell.enable = true;
@@ -824,8 +824,10 @@
   perSystem =
     { pkgs, ... }:
     {
-      packages.docs = pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
-        mdbook build -d "$out" ${../docs}
-      '';
+      packages.docs =
+        pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; }
+          ''
+            mdbook build -d "$out" ${../docs}
+          '';
     };
 }

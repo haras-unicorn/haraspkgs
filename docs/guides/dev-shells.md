@@ -53,7 +53,7 @@ automatically by the `check`, `format`, and `git` modules.
 Evaluated shells also receive the shell overlay, so
 `pkgs.harasPackages.makeBubblewrapWrapper` is available when a dev module needs
 to run a tool through `bwrap` with controlled files, environment, and arguments.
-Files declared under `bwrap.files` are delivered to every wrapper. See
+Files declared as `file.<path>.bwrap` are delivered to every wrapper. See
 [wrap a tool with bwrap](overlays.md#wrap-a-tool-with-bwrap).
 
 Repository-local configuration should live in dev modules. Use `file`, `git`,

@@ -220,6 +220,68 @@
     };
   };
 
+  self.devTests.file-bwrap = {
+    flake = true;
+    value = {
+      modules = [
+        (
+          { pkgs, ... }:
+          let
+            reader = pkgs.harasPackages.makeBubblewrapWrapper {
+              name = "read-binds";
+              package = pkgs.writeShellScriptBin "read-binds" ''
+                cat global-text.txt global-source.txt > out.txt
+              '';
+            };
+          in
+          {
+            file = {
+              "global-text.txt".bwrap.text = "global-text\n";
+              "global-source.txt".bwrap.source =
+                pkgs.writeText "global-source" "global-source\n";
+              # a file that mentions a wrapper must not make it recurse
+              ".test/wrapper.txt".text = "${reader}";
+            };
+            packages = [ reader ];
+          }
+        )
+      ];
+      commands = [
+        "read-binds"
+        "grep -qx global-text out.txt"
+        "grep -qx global-source out.txt"
+        "test ! -e global-text.txt"
+        "test ! -e global-source.txt"
+        "grep -q read-binds .test/wrapper.txt"
+        "dev check"
+      ];
+    };
+  };
+
+  self.devTests.file-bwrap-materialize = {
+    flake = true;
+    value = {
+      modules = [
+        ({ pkgs, ... }: {
+          file."materialized.txt".bwrap.text = "materialized\n";
+          packages = [
+            (pkgs.harasPackages.makeBubblewrapWrapper {
+              name = "read-materialized";
+              package = pkgs.writeShellScriptBin "read-materialized" ''
+                cat materialized.txt > out.txt
+              '';
+            })
+          ];
+        })
+      ];
+      commands = [
+        "env -u NIX_BUILD_TOP HARASPKGS_MATERIALIZE=1 read-materialized"
+        "grep -qx materialized out.txt"
+        "test ! -e materialized.txt"
+      ];
+    };
+  };
+
   self.devTests.file-unchanged = {
     flake = true;
     value = {

@@ -22,11 +22,28 @@ exported as `flake.devModules.file` and included in the default group.
 Use `file.<path>.text` to keep a file in sync on every entry, `ensure` to leave
 existing files alone, `source` to link an immutable store copy, and `copy` to
 keep a real file in sync with a source file, for example one that you commit. A
-file takes only one of the four. `copy` does not read the source during
-evaluation, so it can be a build output or a download. Text is formatted in
-memory by the matching formatter and written only when it differs from the file
-on disk; set `format = false` to keep the exact text. Source files are added to
-the generated `.gitignore` by default; set `ignore = false` to keep one out.
+file takes only one of these. `copy` does not read the source during evaluation,
+so it can be a build output or a download. Text is formatted in memory by the
+matching formatter and written only when it differs from the file on disk; set
+`format = false` to keep the exact text. Source files are added to the generated
+`.gitignore` by default; set `ignore = false` to keep one out.
+
+## Give a file to wrapped commands only
+
+Set `bwrap` to deliver a file to every
+[wrapped command](../overlays.md#wrap-a-tool-with-bwrap) of the shell without
+writing it into the checkout:
+
+```nix
+{
+  file.".editorconfig".bwrap.text = "root = true\n";
+  file."~/.cache/example".bwrap.mode = "rw";
+}
+```
+
+The value has a `mode` and an optional `source` or `text`. The wrapper stages
+provided files outside the checkout and exposes them through a read-only overlay
+lower layer.
 
 ## Merge into a hand-written file
 
