@@ -2,7 +2,9 @@
   perSystem =
     { lib, pkgs, ... }:
     let
-      images = lib.filterAttrs (name: _: lib.hasPrefix "image-" name) pkgs.harasPackages;
+      images = lib.filterAttrs (
+        name: _: lib.hasPrefix "image-" name
+      ) pkgs.harasPackages;
 
       # Exporting the container reads its root file system through the overlay
       # mount, so it fails when the layers did not unpack. The images are
@@ -26,6 +28,8 @@
         );
     in
     {
-      checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (builtins.mapAttrs check images);
+      checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+        builtins.mapAttrs check images
+      );
     };
 }

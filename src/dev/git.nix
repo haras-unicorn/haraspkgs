@@ -17,7 +17,10 @@
         git = config.git;
 
         gitignoreInput =
-          if inputs ? github-gitignore then inputs.github-gitignore else selfLib.lib.inputs.github-gitignore;
+          if inputs ? github-gitignore then
+            inputs.github-gitignore
+          else
+            selfLib.lib.inputs.github-gitignore;
 
         patternsText = lib.trim git.ignore.patterns;
 

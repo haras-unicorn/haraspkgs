@@ -19,7 +19,10 @@
           name = "benchmark-${name}";
           globalTimeout = timeout;
 
-          imports = [ (value args) ] ++ final.lib.optional final.config.cudaSupport selfLib.cuda.testModule;
+          imports = [
+            (value args)
+          ]
+          ++ final.lib.optional final.config.cudaSupport selfLib.cuda.testModule;
 
           defaults = {
             _file = ./benchmarks.nix;

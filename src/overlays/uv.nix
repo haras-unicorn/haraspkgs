@@ -61,7 +61,8 @@
           pkgFinal: prev:
           let
             deps = cudaDeps ++ extraCudaDeps;
-            sitePackages = if python != null then python.sitePackages else pkgFinal.python.sitePackages;
+            sitePackages =
+              if python != null then python.sitePackages else pkgFinal.python.sitePackages;
 
             torch = prev.torch.overrideAttrs (old: {
               buildInputs = (old.buildInputs or [ ]) ++ deps ++ extraTorchDeps;
@@ -115,7 +116,8 @@
             envName ? "python-env",
             sourcePreference ? "wheel",
             buildSystemsOverlay ?
-              pyproject-build-systems.overlays.default or pyproject-build-systems.overlays.wheel,
+              pyproject-build-systems.overlays.default
+                or pyproject-build-systems.overlays.wheel,
             pyprojectOverrides ? (_final: _prev: { }),
             packageOverrides ? (_final: _prev: { }),
             editableMembers ? [ ],
@@ -217,7 +219,12 @@
             venv = uv.editablePythonSet.mkVirtualEnv name deps;
           in
           final.mkShell {
-            packages = [ venv ] ++ lib.optional (uvPackage != null) uvPackage ++ [ final.git ] ++ packages;
+            packages = [
+              venv
+            ]
+            ++ lib.optional (uvPackage != null) uvPackage
+            ++ [ final.git ]
+            ++ packages;
 
             inherit buildInputs nativeBuildInputs;
 

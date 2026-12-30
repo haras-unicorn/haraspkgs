@@ -14,7 +14,9 @@
         let
           length = builtins.stringLength dep;
           isRegex =
-            length >= 2 && builtins.substring 0 1 dep == "/" && builtins.substring (length - 1) 1 dep == "/";
+            length >= 2
+            && builtins.substring 0 1 dep == "/"
+            && builtins.substring (length - 1) 1 dep == "/";
         in
         if isRegex then
           builtins.match (builtins.substring 1 (length - 2) dep) name != null
@@ -28,12 +30,16 @@
           names = builtins.map (overlay: overlay.name) (builtins.attrValues overlays);
           name = overlays.${attr}.name;
           deps = overlays.${attr}.deps;
-          undefined = builtins.filter (dep: !(builtins.any (candidate: matching dep candidate) names)) deps;
+          undefined = builtins.filter (
+            dep: !(builtins.any (candidate: matching dep candidate) names)
+          ) deps;
         in
         assert lib.assertMsg (undefined == [ ]) (
           "Dependencies ${builtins.concatStringsSep ", " undefined} of overlay ${name} are undefined"
         );
-        builtins.filter (candidate: builtins.any (dep: matching dep overlays.${candidate}.name) deps) attrs;
+        builtins.filter (
+          candidate: builtins.any (dep: matching dep overlays.${candidate}.name) deps
+        ) attrs;
 
       transitiveDeps =
         overlays: attr:
@@ -41,7 +47,9 @@
           go =
             current: visited:
             assert lib.assertMsg (!(builtins.elem current visited)) (
-              "Cycle in overlays: ${builtins.concatStringsSep " -> " (visited ++ [ current ])}"
+              "Cycle in overlays: ${
+                builtins.concatStringsSep " -> " (visited ++ [ current ])
+              }"
             );
             let
               deps = directDeps overlays current;
@@ -61,11 +69,15 @@
           attrOverlays = builtins.map (attr: { inherit attr; } // overlays.${attr}) attrs;
 
           # cspell:ignore toposort
-          sorted = lib.toposort (a: b: builtins.any (dep: matching dep a.name) b.deps) attrOverlays;
+          sorted = lib.toposort (
+            a: b: builtins.any (dep: matching dep a.name) b.deps
+          ) attrOverlays;
         in
         assert lib.assertMsg (sorted ? result) (
           let
-            cycle = builtins.concatStringsSep " -> " (builtins.map ({ name, ... }: name) sorted.loops);
+            cycle = builtins.concatStringsSep " -> " (
+              builtins.map ({ name, ... }: name) sorted.loops
+            );
           in
           "Cycle in overlays: ${cycle}"
         );
@@ -73,7 +85,9 @@
 
       composeOverlayAttrs =
         overlays: selected:
-        builtins.mapAttrs (name: overlay: composeOverlay overlays { ${name} = overlay; }) selected;
+        builtins.mapAttrs (
+          name: overlay: composeOverlay overlays { ${name} = overlay; }
+        ) selected;
 
       namespaceOverlay = namespace: overlay: final: prev: {
         ${namespace} = (prev.${namespace} or { }) // (overlay final prev);
@@ -126,7 +140,8 @@
 
       overlayAttrs = overlays: builtins.mapAttrs (_: value: value.value) (overlays);
 
-      overlayList = overlays: builtins.map (value: value.value) (builtins.attrValues overlays);
+      overlayList =
+        overlays: builtins.map (value: value.value) (builtins.attrValues overlays);
 
       makeOverlayAttrs =
         namespace: overlays: filter:
@@ -134,7 +149,9 @@
           composeOverlayAttrs overlays (filter overlays)
         ))
         // {
-          default = namespaceOverlay namespace (composeOverlay overlays (filter overlays));
+          default = namespaceOverlay namespace (
+            composeOverlay overlays (filter overlays)
+          );
         };
 
       makeOverlayResult =
@@ -144,8 +161,12 @@
           # Applied to a package set without the namespace, the overlays yield
           # only the names they define themselves. The namespace of `extended`
           # also holds what was there before, such as private overlays.
-          defined = lib.composeManyExtensions overlays extended (builtins.removeAttrs pkgs [ namespace ]);
-          result = builtins.intersectAttrs (defined.${namespace} or { }) (extended.${namespace} or { });
+          defined = lib.composeManyExtensions overlays extended (
+            builtins.removeAttrs pkgs [ namespace ]
+          );
+          result = builtins.intersectAttrs (defined.${namespace} or { }) (
+            extended.${namespace} or { }
+          );
           packages = lib.filterAttrs (_: lib.isDerivation) result;
           other = lib.filterAttrs (_: value: !(lib.isDerivation value)) result;
         in

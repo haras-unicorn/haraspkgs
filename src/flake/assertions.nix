@@ -23,12 +23,14 @@
       };
 
       config.self.lib.asserted =
-        assert lib.assertMsg (builtins.all ({ assertion, ... }: assertion) config.self.assertions) ''
-          Flake assertions failed:
-          ${builtins.concatStringsSep "\n\n" (
-            builtins.map ({ message, ... }: message) config.self.assertions
-          )}
-        '';
+        assert lib.assertMsg
+          (builtins.all ({ assertion, ... }: assertion) config.self.assertions)
+          ''
+            Flake assertions failed:
+            ${builtins.concatStringsSep "\n\n" (
+              builtins.map ({ message, ... }: message) config.self.assertions
+            )}
+          '';
         true;
     };
   };

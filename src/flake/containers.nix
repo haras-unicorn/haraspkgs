@@ -19,7 +19,9 @@
             lib.types.submodule (
               { name, ... }:
               {
-                imports = [ (selfLib.lib.selfSubmodule (lib.types.functionTo lib.types.deferredModule)) ];
+                imports = [
+                  (selfLib.lib.selfSubmodule (lib.types.functionTo lib.types.deferredModule))
+                ];
 
                 options = {
                   name = lib.mkOption {
@@ -36,7 +38,8 @@
 
         config = {
           self.lib.containers =
-            lib.genAttrs (builtins.filter (system: lib.hasSuffix "linux" system) config.systems)
+            lib.genAttrs
+              (builtins.filter (system: lib.hasSuffix "linux" system) config.systems)
               (
                 system:
                 builtins.mapAttrs (

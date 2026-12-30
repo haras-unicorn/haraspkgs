@@ -76,11 +76,13 @@
           {
             passthru.checks = builtins.mapAttrs (
               name: check:
-              (pkgs.extend selfLib.overlays.overlays.dev).${selfLib.overlays.namespace}.makeCheck {
-                inherit name check;
-                source = self.outPath;
-                packages = config.check.packages ++ check.packages;
-              }
+              (pkgs.extend selfLib.overlays.overlays.dev)
+              .${selfLib.overlays.namespace}.makeCheck
+                {
+                  inherit name check;
+                  source = self.outPath;
+                  packages = config.check.packages ++ check.packages;
+                }
             ) checks;
           }
           (lib.mkIf (checks != { }) {
@@ -88,9 +90,12 @@
               description = "Run all enabled checks in the checkout.";
               packages =
                 config.check.packages
-                ++ lib.flatten (builtins.map (check: check.packages) (builtins.attrValues checks));
+                ++ lib.flatten (
+                  builtins.map (check: check.packages) (builtins.attrValues checks)
+                );
               commands =
-                (pkgs.extend selfLib.overlays.overlays.dev).${selfLib.overlays.namespace}.makeCheckCommands
+                (pkgs.extend selfLib.overlays.overlays.dev)
+                .${selfLib.overlays.namespace}.makeCheckCommands
                   {
                     inherit checks;
                   };

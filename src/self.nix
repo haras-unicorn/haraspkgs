@@ -371,9 +371,16 @@
           }
         );
 
+        # nixfmt does not read EditorConfig
+        nixfmtArguments = [
+          "--width"
+          (builtins.toString config.editorconfig.settings."*".max_line_length)
+        ];
+
         nixfmtWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "nixfmt";
           package = pkgs.nixfmt;
+          arguments = nixfmtArguments;
         };
 
         prettierWrapped = pkgs.${namespace}.makeBubblewrapWrapper {
@@ -545,7 +552,7 @@
               servers = [ "nil" ];
               formatter = {
                 command = lib.getExe pkgs.nixfmt;
-                arguments = [
+                arguments = nixfmtArguments ++ [
                   "--filename"
                   "%{buffer_name}"
                 ];
@@ -822,8 +829,10 @@
   perSystem =
     { pkgs, ... }:
     {
-      packages.docs = pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
-        mdbook build -d "$out" ${../docs}
-      '';
+      packages.docs =
+        pkgs.runCommand "haraspkgs-docs" { nativeBuildInputs = [ pkgs.mdbook ]; }
+          ''
+            mdbook build -d "$out" ${../docs}
+          '';
     };
 }

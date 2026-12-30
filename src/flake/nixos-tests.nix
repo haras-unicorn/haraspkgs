@@ -14,7 +14,9 @@
             lib.types.submodule (
               { name, ... }:
               {
-                imports = [ (selfLib.lib.selfSubmodule (lib.types.functionTo lib.types.deferredModule)) ];
+                imports = [
+                  (selfLib.lib.selfSubmodule (lib.types.functionTo lib.types.deferredModule))
+                ];
 
                 options = {
                   name = lib.mkOption {
@@ -33,15 +35,19 @@
           let
             makeNixosTest =
               pkgs:
-              (pkgs.extend selfLib.overlays.overlays.nixos-tests).${selfLib.overlays.namespace}.makeNixosTest;
+              (pkgs.extend selfLib.overlays.overlays.nixos-tests)
+              .${selfLib.overlays.namespace}.makeNixosTest;
           in
           {
             self.lib =
-              lib.genAttrs (builtins.filter (system: lib.hasSuffix "linux" system) config.systems)
+              lib.genAttrs
+                (builtins.filter (system: lib.hasSuffix "linux" system) config.systems)
                 (system: {
                   nixosTests = builtins.mapAttrs (
                     _: nixosTest:
-                    makeNixosTest config.self.lib.pkgs.${system} (selfLib.lib.filterAttrsByKey "self" true nixosTest)
+                    makeNixosTest config.self.lib.pkgs.${system} (
+                      selfLib.lib.filterAttrsByKey "self" true nixosTest
+                    )
                   ) config.self.nixosTests;
                 });
 

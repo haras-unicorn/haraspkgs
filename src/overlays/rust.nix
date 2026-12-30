@@ -63,10 +63,16 @@
 
             cargoArgs =
               (lib.optional (crate != null) "-p ${crate}")
-              ++ (lib.optional (features != [ ]) "--features ${lib.concatStringsSep "," features}")
-              ++ (if builtins.isList cargoExtraArgs then cargoExtraArgs else [ cargoExtraArgs ]);
+              ++ (lib.optional (
+                features != [ ]
+              ) "--features ${lib.concatStringsSep "," features}")
+              ++ (
+                if builtins.isList cargoExtraArgs then cargoExtraArgs else [ cargoExtraArgs ]
+              );
 
-            cargoExtraArgs' = lib.concatStringsSep " " (builtins.filter (arg: arg != "") cargoArgs);
+            cargoExtraArgs' = lib.concatStringsSep " " (
+              builtins.filter (arg: arg != "") cargoArgs
+            );
 
             commonArgs = {
               inherit

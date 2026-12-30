@@ -121,12 +121,14 @@ in
     };
 
     test-cycle-detected = {
-      expr = (builtins.tryEval (overlays.transitiveDeps cycleGraph "cycle-a")).success;
+      expr =
+        (builtins.tryEval (overlays.transitiveDeps cycleGraph "cycle-a")).success;
       expected = false;
     };
 
     test-undefined-detected = {
-      expr = (builtins.tryEval (overlays.transitiveDeps missingGraph "missing")).success;
+      expr =
+        (builtins.tryEval (overlays.transitiveDeps missingGraph "missing")).success;
       expected = false;
     };
 
@@ -149,9 +151,11 @@ in
     test-namespace-overlay = {
       expr =
         let
-          result = (overlays.namespaceOverlay "pkg" (_final: _prev: { hello = "world"; })) { } {
-            pkg.existing = "kept";
-          };
+          result =
+            (overlays.namespaceOverlay "pkg" (_final: _prev: { hello = "world"; })) { }
+              {
+                pkg.existing = "kept";
+              };
         in
         {
           inherit (result.pkg) existing hello;
@@ -204,7 +208,9 @@ in
         };
 
         test-helpers = {
-          expr = devPkgs.harasPackages ? makeDevTest && devPkgs.harasPackages ? evaluateDevShellAttrs;
+          expr =
+            devPkgs.harasPackages ? makeDevTest
+            && devPkgs.harasPackages ? evaluateDevShellAttrs;
           expected = true;
         };
       };

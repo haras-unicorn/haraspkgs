@@ -514,9 +514,15 @@
                     "${model}/${(modelInfo model).weights}"
                   else
                     builtins.throw "strata: the model has no `weights`, so pass `weightsFile`",
-                pleFile ? if modelInfo model ? ple then "${model}/${(modelInfo model).ple}" else null,
-                mtpFile ? if modelInfo model ? mtp then "${model}/${(modelInfo model).mtp}" else null,
-                visionFile ? if modelInfo model ? vision then "${model}/${(modelInfo model).vision}" else null,
+                pleFile ?
+                  if modelInfo model ? ple then "${model}/${(modelInfo model).ple}" else null,
+                mtpFile ?
+                  if modelInfo model ? mtp then "${model}/${(modelInfo model).mtp}" else null,
+                visionFile ?
+                  if modelInfo model ? vision then
+                    "${model}/${(modelInfo model).vision}"
+                  else
+                    null,
                 tokenizerDir ? "${makeStrataTokenizer model}/tokenizer",
                 contextTokens ? 262144,
                 extraArgs ? [ ],
@@ -629,7 +635,8 @@
         # The engines, tools and server build and run only on x86_64-linux. Keep
         # the package names flat.
         isSupported =
-          (final.config.cudaSupport or false) && (final.stdenv.hostPlatform.system or "") == "x86_64-linux";
+          (final.config.cudaSupport or false)
+          && (final.stdenv.hostPlatform.system or "") == "x86_64-linux";
       in
       lib.optionalAttrs isSupported {
         strata-engine = strataEngine;

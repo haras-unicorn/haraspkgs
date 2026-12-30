@@ -19,7 +19,8 @@
             "${license.package.text}/text/${license.spdx}.txt";
 
         replacements = lib.mapAttrsToList (
-          name: value: "--replace-quiet ${lib.escapeShellArg name} ${lib.escapeShellArg value}"
+          name: value:
+          "--replace-quiet ${lib.escapeShellArg name} ${lib.escapeShellArg value}"
         ) license.attrs;
 
         renderedFile = pkgs.runCommand "license" { } ''

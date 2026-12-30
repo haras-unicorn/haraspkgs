@@ -21,7 +21,9 @@
           };
 
           overlays = lib.mkOption {
-            type = lib.types.listOf (lib.types.functionTo (lib.types.functionTo lib.types.raw));
+            type = lib.types.listOf (
+              lib.types.functionTo (lib.types.functionTo lib.types.raw)
+            );
             default = [ ];
             description = "Overlays applied to pkgs.";
           };
@@ -34,12 +36,17 @@
           {
             self.lib = {
               pkgs = {
-                nixpkgs = if inputs ? nixpkgs then inputs.nixpkgs else selfLib.lib.inputs.nixpkgs;
+                nixpkgs =
+                  if inputs ? nixpkgs then inputs.nixpkgs else selfLib.lib.inputs.nixpkgs;
                 home-manager =
-                  if inputs ? home-manager then inputs.home-manager else selfLib.lib.inputs.home-manager;
+                  if inputs ? home-manager then
+                    inputs.home-manager
+                  else
+                    selfLib.lib.inputs.home-manager;
                 config = selfLib.nixpkgs.makeConfig cfg.config;
                 overlays =
-                  lib.optional (specialArgs.__haraspkgsOverlay or true) selfLib.overlays.flake.default
+                  lib.optional (specialArgs.__haraspkgsOverlay or true
+                  ) selfLib.overlays.flake.default
                   ++ [ config.self.lib.overlays.nixpkgs ]
                   ++ cfg.overlays
                   ++ selfLib.nixpkgs.extraOverlays;
@@ -74,7 +81,9 @@
               }
               # NOTE: when infinite recursion strikes on the other one
               # even though the other one is the convention
-              // lib.genAttrs config.systems (system: config.self.lib.pkgs.makePkgs { inherit system; });
+              // lib.genAttrs config.systems (
+                system: config.self.lib.pkgs.makePkgs { inherit system; }
+              );
             }
             // lib.genAttrs config.systems (system: {
               pkgs = config.self.lib.pkgs.makePkgs { inherit system; };

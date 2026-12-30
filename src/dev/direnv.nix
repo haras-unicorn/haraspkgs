@@ -18,9 +18,13 @@
 
         modulePathsInRepository = selfLib.dev.repositoryPaths self.outPath modulePaths;
 
-        fileWatchLines = builtins.map (path: "watch_file ${lib.escapeShellArg path}") direnv.watch.files;
+        fileWatchLines = builtins.map (
+          path: "watch_file ${lib.escapeShellArg path}"
+        ) direnv.watch.files;
 
-        dirWatchLines = builtins.map (path: "watch_dir ${lib.escapeShellArg path}") direnv.watch.dirs;
+        dirWatchLines = builtins.map (
+          path: "watch_dir ${lib.escapeShellArg path}"
+        ) direnv.watch.dirs;
 
         # The watches are registered twice. nix-direnv decides whether to
         # rebuild the cached shell during `use flake`, from the watches

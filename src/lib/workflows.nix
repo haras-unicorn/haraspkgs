@@ -67,7 +67,10 @@
 
         baseJob = {
           "runs-on" =
-            if matrix != null && matrix ? os then "\${{ matrix.os }}" else workflow.runsOn or "ubuntu-latest";
+            if matrix != null && matrix ? os then
+              "\${{ matrix.os }}"
+            else
+              workflow.runsOn or "ubuntu-latest";
           steps = baseSteps;
         }
         // lib.optionalAttrs (matrix != null) {
@@ -77,7 +80,9 @@
         rendered = {
           name = workflow.name or name;
           on = workflow.on or { };
-          permissions = lib.recursiveUpdate { contents = "read"; } (workflow.permissions or { });
+          permissions = lib.recursiveUpdate { contents = "read"; } (
+            workflow.permissions or { }
+          );
           jobs = lib.recursiveUpdate { ${jobName} = baseJob; } (workflow.jobs or { });
         }
         // lib.optionalAttrs ((workflow.env or { }) != { }) {

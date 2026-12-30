@@ -45,7 +45,9 @@
             pkgs.${selfLib.overlays.namespace}.flake-root
           ]
           ++ config.cli.packages
-          ++ lib.flatten (builtins.map (command: command.packages) (builtins.attrValues commands));
+          ++ lib.flatten (
+            builtins.map (command: command.packages) (builtins.attrValues commands)
+          );
 
           text = ''
             cd "$(flake-root)"

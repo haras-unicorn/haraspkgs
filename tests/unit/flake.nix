@@ -248,7 +248,9 @@ in
     flake = false;
     value = {
       devModules = outputs.devModules;
-      devShells = lib.genAttrs config.systems (system: outputs.lib.${system}.devShells);
+      devShells = lib.genAttrs config.systems (
+        system: outputs.lib.${system}.devShells
+      );
     };
   };
 
@@ -258,7 +260,9 @@ in
         hasLib = outputs ? lib;
         hasFlakeModules = outputs ? flakeModules;
         hasDevShells = outputs ? devShells;
-        hasDevTests = builtins.all (system: outputs.lib.${system} ? devTests) config.systems;
+        hasDevTests = builtins.all (
+          system: outputs.lib.${system} ? devTests
+        ) config.systems;
         hasPackages = outputs ? packages;
         hasChecks = outputs ? checks;
         hasNixosConfigurations = outputs ? nixosConfigurations;
@@ -511,7 +515,9 @@ in
         };
 
         test-nixos-shared-home-modules-is-list = {
-          expr = builtins.isList outputs.nixosConfigurations.${system}.config.home-manager.sharedModules;
+          expr =
+            builtins.isList
+              outputs.nixosConfigurations.${system}.config.home-manager.sharedModules;
           expected = true;
         };
 
@@ -522,7 +528,8 @@ in
         };
 
         test-home-shared-module-applied = {
-          expr = outputs.homeConfigurations.home.config.home.sessionVariables.HARASPKGS_SHARED;
+          expr =
+            outputs.homeConfigurations.home.config.home.sessionVariables.HARASPKGS_SHARED;
           expected = "shared";
         };
 

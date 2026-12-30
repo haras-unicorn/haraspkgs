@@ -15,9 +15,12 @@ let
     && !(lib.isOption attrs)
     && !(lib.isOptionType attrs);
 
-  isFlake = attrs: isActuallyAttrs attrs && attrs ? _type && attrs._type == "flake";
+  isFlake =
+    attrs: isActuallyAttrs attrs && attrs ? _type && attrs._type == "flake";
 
-  isSelfModule = attrs: isActuallyAttrs attrs && attrs ? value && (attrs ? self || attrs ? flake);
+  isSelfModule =
+    attrs:
+    isActuallyAttrs attrs && attrs ? value && (attrs ? self || attrs ? flake);
 in
 {
   self.lib.lib = {
@@ -63,7 +66,11 @@ in
         )
         (
           lib.filterAttrs (
-            _: inner: if isSelfModule inner then (if inner ? ${key} then inner.${key} else default) else true
+            _: inner:
+            if isSelfModule inner then
+              (if inner ? ${key} then inner.${key} else default)
+            else
+              true
           ) attrs
         )
     );
@@ -73,11 +80,16 @@ in
       builtins.mapAttrs
         (
           _: inner:
-          if isActuallyAttrs inner && !(isFlake inner) then filterAttrsRecursiveByKeys keys inner else inner
+          if isActuallyAttrs inner && !(isFlake inner) then
+            filterAttrsRecursiveByKeys keys inner
+          else
+            inner
         )
         (
           if isSelfModule attrs then
-            lib.filterAttrs (key: _: !(builtins.any (candidate: key == candidate) keys)) attrs
+            lib.filterAttrs (
+              key: _: !(builtins.any (candidate: key == candidate) keys)
+            ) attrs
           else
             attrs
         )
@@ -85,10 +97,15 @@ in
 
     filterAttrsByKey =
       key: default: attrs:
-      lib.filterAttrs (_: attrs: if attrs ? ${key} then attrs.${key} else default) attrs;
+      lib.filterAttrs (
+        _: attrs: if attrs ? ${key} then attrs.${key} else default
+      ) attrs;
 
     filterAttrsByKeys =
-      keys: attrs: lib.filterAttrs (key: _: !(builtins.any (candidate: key == candidate) keys)) attrs;
+      keys: attrs:
+      lib.filterAttrs (
+        key: _: !(builtins.any (candidate: key == candidate) keys)
+      ) attrs;
 
     selfFunctor = {
       flake = true;

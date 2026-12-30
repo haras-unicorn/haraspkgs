@@ -14,7 +14,9 @@
       let
         nushell = config.nushell;
 
-        libraryPath = library: if lib.hasPrefix "/" library then library else "$(flake-root)/${library}";
+        libraryPath =
+          library:
+          if lib.hasPrefix "/" library then library else "$(flake-root)/${library}";
 
         libraryDirs = lib.concatMapStringsSep ":" libraryPath nushell.libraries;
       in

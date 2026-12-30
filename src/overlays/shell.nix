@@ -60,9 +60,13 @@
 
           normalizedFiles = builtins.map normalizeFile (lib.attrsToList files);
 
-          providedFiles = builtins.filter (file: file.source != null || file.text != null) normalizedFiles;
+          providedFiles = builtins.filter (
+            file: file.source != null || file.text != null
+          ) normalizedFiles;
 
-          boundFiles = builtins.filter (file: file.source == null && file.text == null) normalizedFiles;
+          boundFiles = builtins.filter (
+            file: file.source == null && file.text == null
+          ) normalizedFiles;
 
           repoProvidedFiles = builtins.filter (file: !file.home) providedFiles;
 
@@ -74,7 +78,10 @@
 
           destinationPath =
             file:
-            if file.home then "${homePath}/${quote file.relative}" else "${rootPath}/${quote file.relative}";
+            if file.home then
+              "${homePath}/${quote file.relative}"
+            else
+              "${rootPath}/${quote file.relative}";
 
           fileSource =
             file:
@@ -86,9 +93,14 @@
           fileMode = mode: if mode == "rw" then "--bind" else "--ro-bind";
 
           bindSource =
-            file: if file.source != null then quote (toString (fileSource file)) else destinationPath file;
+            file:
+            if file.source != null then
+              quote (toString (fileSource file))
+            else
+              destinationPath file;
 
-          bindMode = file: if file.source != null then "--ro-bind" else fileMode file.mode;
+          bindMode =
+            file: if file.source != null then "--ro-bind" else fileMode file.mode;
 
           repoBoundArguments = lib.concatMap (file: [
             (quote (fileMode file.mode))
@@ -132,7 +144,9 @@
                 ''
             );
 
-          homePrepareLines = lib.concatStringsSep "\n" (builtins.map homePrepareLine homeFiles);
+          homePrepareLines = lib.concatStringsSep "\n" (
+            builtins.map homePrepareLine homeFiles
+          );
 
           materializeLine =
             file:
@@ -151,7 +165,9 @@
               cleanup+=("$temporary" ${rootPath}/${path})
             '';
 
-          materializeLines = builtins.concatStringsSep "\n" (builtins.map materializeLine repoProvidedFiles);
+          materializeLines = builtins.concatStringsSep "\n" (
+            builtins.map materializeLine repoProvidedFiles
+          );
 
           stageLine =
             file:
@@ -165,7 +181,9 @@
               ln -s ${source} "$stage"/${path}
             '';
 
-          stageLines = builtins.concatStringsSep "\n" (builtins.map stageLine repoProvidedFiles);
+          stageLines = builtins.concatStringsSep "\n" (
+            builtins.map stageLine repoProvidedFiles
+          );
 
           stageSetup = lib.optionalString hasRepoProvidedFiles ''
             cacheRoot="''${XDG_CACHE_HOME:-$HOME/.cache}/haraspkgs"
@@ -187,7 +205,11 @@
             trap cleanup_files EXIT
           '';
 
-          profile = if network then selfLib.nixpak.modules.network else selfLib.nixpak.modules.local;
+          profile =
+            if network then
+              selfLib.nixpak.modules.network
+            else
+              selfLib.nixpak.modules.local;
 
           launcher = selfLib.nixpak.makeLauncher {
             pkgs = final;
@@ -238,7 +260,8 @@
 
           stdinRedirect = if stdin == null then "" else " < ${quote (toString stdin)}";
 
-          bwrapArguments = defaultArguments ++ rootArguments ++ homeBindArguments ++ repoBoundArguments;
+          bwrapArguments =
+            defaultArguments ++ rootArguments ++ homeBindArguments ++ repoBoundArguments;
 
           bwrapArgumentString = lib.concatStringsSep " " bwrapArguments;
 

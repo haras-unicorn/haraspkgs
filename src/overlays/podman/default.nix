@@ -64,7 +64,9 @@
               storageConf = builtins.toString storageConf;
               containersConf = builtins.toString containersConf;
               cdiHook = final.lib.optionalString cuda "${final.lib.getOutput "tools" toolkit}/bin/nvidia-cdi-hook";
-              ldconfig = final.lib.optionalString cuda (final.lib.getExe' final.glibc "ldconfig");
+              ldconfig = final.lib.optionalString cuda (
+                final.lib.getExe' final.glibc "ldconfig"
+              );
             };
           in
           {
@@ -82,7 +84,8 @@
             python3 -I ${./strip-setuid.py} ${image} "$out"
           '';
 
-        toImageList = images: final.lib.concatMapStringsSep " " builtins.toString images;
+        toImageList =
+          images: final.lib.concatMapStringsSep " " builtins.toString images;
 
         defaultSandbox = makeSandbox { cuda = defaultCuda; };
 
@@ -139,7 +142,9 @@
           derivation.overrideAttrs (old: {
             PODMAN_SANDBOX_IMAGES = toImageList (old.podmanImages or [ ]);
             nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ hook ];
-            requiredSystemFeatures = final.lib.unique ((old.requiredSystemFeatures or [ ]) ++ [ "uid-range" ]);
+            requiredSystemFeatures = final.lib.unique (
+              (old.requiredSystemFeatures or [ ]) ++ [ "uid-range" ]
+            );
           });
       };
   };

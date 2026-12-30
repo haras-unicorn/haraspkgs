@@ -12,12 +12,18 @@
         settings = config.editorconfig.settings;
 
         renderValue =
-          value: if builtins.isBool value then (if value then "true" else "false") else toString value;
+          value:
+          if builtins.isBool value then
+            (if value then "true" else "false")
+          else
+            toString value;
 
         renderGlob =
           glob:
           let
-            entries = lib.mapAttrsToList (name: value: "${name} = ${renderValue value}") settings.${glob};
+            entries = lib.mapAttrsToList (
+              name: value: "${name} = ${renderValue value}"
+            ) settings.${glob};
           in
           ''
             [${glob}]
@@ -26,7 +32,9 @@
 
         settingsText =
           "root = true\n\n"
-          + lib.concatStringsSep "\n\n" (builtins.map renderGlob (builtins.attrNames settings));
+          + lib.concatStringsSep "\n\n" (
+            builtins.map renderGlob (builtins.attrNames settings)
+          );
       in
       {
         options.editorconfig = {

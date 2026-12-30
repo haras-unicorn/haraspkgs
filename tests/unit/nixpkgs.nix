@@ -73,14 +73,17 @@ in
     test-extra-overlays-off = {
       expr = builtins.map (
         overlay:
-        (overlay { config.cudaSupport = false; } { nixos-test-driver = "unpatched"; }).nixos-test-driver
+        (overlay { config.cudaSupport = false; } { nixos-test-driver = "unpatched"; })
+        .nixos-test-driver
       ) selfLib.nixpkgs.extraOverlays;
       expected = [ "unpatched" ];
     };
 
     test-extra-overlays-unset = {
       expr = builtins.map (
-        overlay: (overlay { config = { }; } { nixos-test-driver = "unpatched"; }).nixos-test-driver
+        overlay:
+        (overlay { config = { }; } { nixos-test-driver = "unpatched"; })
+        .nixos-test-driver
       ) selfLib.nixpkgs.extraOverlays;
       expected = [ "unpatched" ];
     };
@@ -89,7 +92,8 @@ in
       expr = builtins.map (
         overlay:
         (overlay { config.cudaSupport = true; } {
-          nixos-test-driver.overrideAttrs = patch: (patch { } { patches = [ "existing" ]; }).patches;
+          nixos-test-driver.overrideAttrs =
+            patch: (patch { } { patches = [ "existing" ]; }).patches;
         }).nixos-test-driver
       ) selfLib.nixpkgs.extraOverlays;
       expected = [

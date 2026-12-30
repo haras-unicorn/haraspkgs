@@ -30,12 +30,15 @@
         "allowUnfreePredicate"
         "allowUnfreePredicates"
       ])
-      // lib.optionalAttrs (allowUnfreePackageNames != [ ] || allowUnfreePredicate != [ ]) {
-        allowUnfreePredicate =
-          package:
-          lib.any (name: lib.getName package == name) allowUnfreePackageNames
-          || lib.any (predicate: predicate package) allowUnfreePredicate;
+      //
+        lib.optionalAttrs
+          (allowUnfreePackageNames != [ ] || allowUnfreePredicate != [ ])
+          {
+            allowUnfreePredicate =
+              package:
+              lib.any (name: lib.getName package == name) allowUnfreePackageNames
+              || lib.any (predicate: predicate package) allowUnfreePredicate;
 
-      };
+          };
   };
 }

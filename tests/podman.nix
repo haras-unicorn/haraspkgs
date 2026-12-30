@@ -148,18 +148,22 @@
             ''
         );
 
-        podman-outside-sandbox = pkgs.runCommand "haraspkgs-podman-outside-sandbox-check" { } ''
-          env --unset=NIX_BUILD_TOP ${lib.getExe outsideProbe} "$out"
-        '';
+        podman-outside-sandbox =
+          pkgs.runCommand "haraspkgs-podman-outside-sandbox-check" { }
+            ''
+              env --unset=NIX_BUILD_TOP ${lib.getExe outsideProbe} "$out"
+            '';
 
-        podman-without-uid-range = pkgs.runCommand "haraspkgs-podman-without-uid-range-check" { } ''
-          if output="$(${lib.getExe noFeatureProbe} 2>&1)"; then
-            echo "the script started in a build without uid-range" >&2
-            exit 1
-          fi
-          grep --fixed-strings uid-range <<< "$output"
-          touch "$out"
-        '';
+        podman-without-uid-range =
+          pkgs.runCommand "haraspkgs-podman-without-uid-range-check" { }
+            ''
+              if output="$(${lib.getExe noFeatureProbe} 2>&1)"; then
+                echo "the script started in a build without uid-range" >&2
+                exit 1
+              fi
+              grep --fixed-strings uid-range <<< "$output"
+              touch "$out"
+            '';
       };
     };
 }

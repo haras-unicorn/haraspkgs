@@ -13,7 +13,9 @@
         ...
       }:
       let
-        files = builtins.map ({ name, value }: value // { path = name; }) (lib.attrsToList config.file);
+        files = builtins.map ({ name, value }: value // { path = name; }) (
+          lib.attrsToList config.file
+        );
 
         # NOTE: `bwrap` is filtered on before `enable`, which forces the content
         # of a file. A wrapper asks for these files, and the text of another file
@@ -108,7 +110,10 @@
         validatePartial =
           file:
           lib.assertMsg (
-            file.partial == null || file.content ? text || file.content ? source || file.content ? copy
+            file.partial == null
+            || file.content ? text
+            || file.content ? source
+            || file.content ? copy
           ) ''file."${file.path}".partial needs one of text, source and copy'';
 
         validatePath =
@@ -125,10 +130,16 @@
         ) (builtins.filter (file: file.enable) files);
 
         textFiles = builtins.filter (
-          file: file.content ? text || file.content ? ensure || file.content ? copy || file.partial != null
+          file:
+          file.content ? text
+          || file.content ? ensure
+          || file.content ? copy
+          || file.partial != null
         ) enabledFiles;
 
-        sourceFiles = builtins.filter (file: file.content ? source && file.partial == null) enabledFiles;
+        sourceFiles = builtins.filter (
+          file: file.content ? source && file.partial == null
+        ) enabledFiles;
 
         partialFiles = builtins.filter (file: file.partial != null) enabledFiles;
 
@@ -156,11 +167,15 @@
 
         formatCommand = lib.attrByPath [ "format" "command" ] null config;
 
-        formatBinary = lib.optionalString (formatCommand != null) "${formatCommand}/bin/format";
+        formatBinary = lib.optionalString (
+          formatCommand != null
+        ) "${formatCommand}/bin/format";
 
         formatterFor = file: if file.format then formatBinary else "";
 
-        unformattedPaths = builtins.map (file: file.path) (builtins.filter (file: !file.format) textFiles);
+        unformattedPaths = builtins.map (file: file.path) (
+          builtins.filter (file: !file.format) textFiles
+        );
 
         mergeFunction = ''
           __haraspkgs_merge_partial() {
@@ -314,7 +329,9 @@
             )
           );
 
-        writeCalls = builtins.concatStringsSep "\n" (builtins.map (fileCall "write") textFiles);
+        writeCalls = builtins.concatStringsSep "\n" (
+          builtins.map (fileCall "write") textFiles
+        );
 
         # Ignored files are not in the repository source a check runs on.
         checkedFiles = builtins.filter (file: !file.ignore) textFiles;
@@ -386,7 +403,9 @@
         linkFiles = builtins.map (
           file:
           let
-            name = builtins.unsafeDiscardStringContext (builtins.baseNameOf (toString file.content.source));
+            name = builtins.unsafeDiscardStringContext (
+              builtins.baseNameOf (toString file.content.source)
+            );
             destination = "\"$out\"/lib/${lib.escapeShellArg name}";
             package = pkgs.runCommand name { } ''
               mkdir -p "$out"/lib
@@ -426,7 +445,9 @@
         ignoreText = builtins.concatStringsSep "\n" (
           lib.sortOn lib.id (
             builtins.map (file: "/${file.path}") (
-              builtins.filter (file: file.path != ".gitignore" && file.enable && file.ignore) files
+              builtins.filter (
+                file: file.path != ".gitignore" && file.enable && file.ignore
+              ) files
             )
           )
         );
@@ -441,7 +462,9 @@
               let
                 kinds = contentKinds name;
 
-                declared = builtins.filter (kind: config.${kind} != null) (builtins.attrNames kinds);
+                declared = builtins.filter (kind: config.${kind} != null) (
+                  builtins.attrNames kinds
+                );
               in
               {
                 options =
@@ -458,7 +481,9 @@
                     content = lib.mkOption {
                       type = lib.types.nullOr (
                         lib.types.attrTag (
-                          builtins.mapAttrs (_: { type, description }: lib.mkOption { inherit type description; }) kinds
+                          builtins.mapAttrs (
+                            _: { type, description }: lib.mkOption { inherit type description; }
+                          ) kinds
                         )
                       );
                       readOnly = true;
