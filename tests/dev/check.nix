@@ -17,6 +17,25 @@
     };
   };
 
+  # a build cannot run `nix`, so a stand-in records what it was asked to do
+  self.devTests.check-ifd = {
+    flake = true;
+    value = {
+      modules = [ { check.checks.example.commands = "true"; } ];
+      commands = [
+        ''
+          mkdir bin
+          printf '#!/bin/sh\necho "$@" >> nix-arguments\n' > bin/nix
+          chmod +x bin/nix
+          PATH="$PWD/bin:$PATH" dev check-ifd
+          PATH="$PWD/bin:$PATH" dev check-ifd other
+          grep -q 'allow-import-from-derivation false .#default$' nix-arguments
+          grep -q 'allow-import-from-derivation false .#other$' nix-arguments
+        ''
+      ];
+    };
+  };
+
   self.devTests.check-podman = {
     flake = true;
     value = {

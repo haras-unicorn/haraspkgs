@@ -86,6 +86,17 @@
             ) checks;
           }
           (lib.mkIf (checks != { }) {
+            # Not a check of its own, because a build cannot run `nix`. The
+            # eval cache would skip the evaluation that the ban applies to.
+            cli.commands.check-ifd = {
+              description = "Check that a dev shell does not import from derivation.";
+              commands = ''
+                nix print-dev-env --show-trace --no-eval-cache \
+                  --option allow-import-from-derivation false \
+                  ".#''${1:-default}" > /dev/null
+              '';
+            };
+
             cli.commands.check = {
               description = "Run all enabled checks in the checkout.";
               packages =
