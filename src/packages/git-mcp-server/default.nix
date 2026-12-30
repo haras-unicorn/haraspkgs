@@ -30,6 +30,8 @@
         gitMcpServer = bun2nix.mkDerivation {
           inherit src;
 
+          packageJson = "${src}/package.json";
+
           pname = "git-mcp-server";
           version = "2.15.1";
 
