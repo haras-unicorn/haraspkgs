@@ -18,11 +18,14 @@
           else
             "${license.package.text}/text/${license.spdx}.txt";
 
-        licenseText = builtins.readFile source;
+        replacements = lib.mapAttrsToList (
+          name: value:
+          "--replace-quiet ${lib.escapeShellArg name} ${lib.escapeShellArg value}"
+        ) license.attrs;
 
-        renderedText =
-          lib.replaceStrings (builtins.attrNames license.attrs) (builtins.attrValues license.attrs)
-            licenseText;
+        renderedFile = pkgs.runCommand "license" { } ''
+          substitute ${lib.escapeShellArg "${source}"} "$out" ${lib.concatStringsSep " " replacements}
+        '';
       in
       {
         options.license = {
@@ -56,7 +59,7 @@
 
         config = lib.mkIf license.enable {
           file.${license.path} = {
-            text = renderedText;
+            copy = renderedFile;
             format = false;
           };
         };

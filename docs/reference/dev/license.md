@@ -21,22 +21,22 @@ in the default dev module group. It renders an SPDX license text through the
 
 ## Behavior
 
-When `source` is `null`, the module reads
+When `source` is `null`, the module uses
 `<license.package.text>/text/<license.spdx>.txt`. The package defaults to
 `pkgs.spdx-license-list-data`, whose `text` output contains the SPDX plain-text
 licenses. Updating nixpkgs updates the available license texts.
 
-The text is passed through `lib.replaceStrings` with `license.attrs` as the
-search and replacement lists. No placeholder is inserted automatically. The
-result is written with the `file` module, which trims surrounding whitespace and
-adds a final newline.
+A build step replaces every name in `license.attrs` with its value. No
+placeholder is inserted automatically. The result is written with the `file`
+module, which trims surrounding whitespace and adds a final newline. Nothing is
+read during evaluation.
 
 Set `license.source` to a path or package when the text is not in the SPDX
-dataset or when the build must not read the package output.
+dataset.
 
 ## Outputs
 
-- `file.<path>.text` contains the rendered license.
+- `file.<path>.copy` is the rendered license.
 - The self shell enables SPDX `MIT`, writes `LICENSE.md`, and commits the
   generated file because GitHub reads it.
 - The file is written when the shell starts by the `file` module.

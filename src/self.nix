@@ -695,6 +695,8 @@
             # does not detect, and parallel podman daemons are flaky on CI
             maxJobs = 1;
 
+            importFromDerivation = false;
+
             steps = [
               { run = "nix flake check --show-trace --print-build-logs --keep-going"; }
               { run = "nix build --show-trace .#docs"; }

@@ -25,13 +25,13 @@ dots with slashes and fetches `code_of_conduct/code_of_conduct.md` from the
 Contributor Covenant site. The fetch is a fixed-output derivation guarded by
 `hash`.
 
-The source is read at evaluation time and written through the `file` module. The
-module does not add packages or CLI commands. Set `source` to a path or package
-to avoid the network fetch or to use a modified file.
+The source is written through the `file` module without being read during
+evaluation. The module does not add packages or CLI commands. Set `source` to a
+path or package to avoid the network fetch or to use a modified file.
 
 ## Outputs
 
-- `file.<path>.text` contains the code of conduct text.
+- `file.<path>.copy` is the code of conduct file.
 - The self shell uses the default Contributor Covenant fetch and commits
   `CODE_OF_CONDUCT.md`.
 - The file is written when the shell starts by the `file` module and formatted

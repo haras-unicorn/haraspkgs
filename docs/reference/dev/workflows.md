@@ -8,21 +8,22 @@ included in the default group. It renders GitHub Actions workflows into
 
 <!-- markdownlint-disable MD013 -->
 
-| Field                          | Type            | Default                  | Description                                                     |
-| ------------------------------ | --------------- | ------------------------ | --------------------------------------------------------------- |
-| `workflows.<name>.name`        | string          | `<name>`                 | Workflow name written to the YAML.                              |
-| `workflows.<name>.installable` | string or null  | `".#<name>"`             | Installable built by the base step. `null` skips the build.     |
-| `workflows.<name>.on`          | attrs           | `{}`                     | GitHub Actions triggers.                                        |
-| `workflows.<name>.permissions` | attrs of string | `{}`                     | Permissions; `contents = read` is added by the renderer.        |
-| `workflows.<name>.env`         | attrs           | `{}`                     | Workflow-level environment variables.                           |
-| `workflows.<name>.matrix`      | attrs or null   | `null`                   | Job matrix. An `os` matrix becomes `runs-on: ${{ matrix.os }}`. |
-| `workflows.<name>.runsOn`      | string          | `"ubuntu-latest"`        | Runner used without an `os` matrix.                             |
-| `workflows.<name>.jobName`     | string          | `"build"`                | Name of the generated job.                                      |
-| `workflows.<name>.installNix`  | bool            | `true`                   | Add the `cachix/install-nix-action` step.                       |
-| `workflows.<name>.maxJobs`     | int or null     | see below                | Derivations built at once. `null` keeps the action's default.   |
-| `workflows.<name>.steps`       | list of attrs   | `[]`                     | Extra steps appended after the base steps.                      |
-| `workflows.<name>.jobs`        | attrs           | `{}`                     | Extra jobs merged with the generated job.                       |
-| `workflows.<name>.cachix`      | attrs or null   | `haras`/`haras-releases` | Cachix step configuration. `null` skips it.                     |
+| Field                                   | Type            | Default                  | Description                                                     |
+| --------------------------------------- | --------------- | ------------------------ | --------------------------------------------------------------- |
+| `workflows.<name>.name`                 | string          | `<name>`                 | Workflow name written to the YAML.                              |
+| `workflows.<name>.installable`          | string or null  | `".#<name>"`             | Installable built by the base step. `null` skips the build.     |
+| `workflows.<name>.on`                   | attrs           | `{}`                     | GitHub Actions triggers.                                        |
+| `workflows.<name>.permissions`          | attrs of string | `{}`                     | Permissions; `contents = read` is added by the renderer.        |
+| `workflows.<name>.env`                  | attrs           | `{}`                     | Workflow-level environment variables.                           |
+| `workflows.<name>.matrix`               | attrs or null   | `null`                   | Job matrix. An `os` matrix becomes `runs-on: ${{ matrix.os }}`. |
+| `workflows.<name>.runsOn`               | string          | `"ubuntu-latest"`        | Runner used without an `os` matrix.                             |
+| `workflows.<name>.jobName`              | string          | `"build"`                | Name of the generated job.                                      |
+| `workflows.<name>.installNix`           | bool            | `true`                   | Add the `cachix/install-nix-action` step.                       |
+| `workflows.<name>.maxJobs`              | int or null     | see below                | Derivations built at once. `null` keeps the action's default.   |
+| `workflows.<name>.importFromDerivation` | bool            | `true`                   | `false` bans import from derivation in the job.                 |
+| `workflows.<name>.steps`                | list of attrs   | `[]`                     | Extra steps appended after the base steps.                      |
+| `workflows.<name>.jobs`                 | attrs           | `{}`                     | Extra jobs merged with the generated job.                       |
+| `workflows.<name>.cachix`               | attrs or null   | `haras`/`haras-releases` | Cachix step configuration. `null` skips it.                     |
 
 <!-- markdownlint-enable MD013 -->
 
@@ -38,6 +39,10 @@ KVM is enabled by `install-nix-action` itself, where the runner has it. The
 settings that `uid-range` builds need. The workflow is rendered with
 `lib.generators.toYAML` and written by the `file` module, which formats it at
 shell entry.
+
+`importFromDerivation = false` adds `allow-import-from-derivation = false` to
+the Nix configuration of the job. It stays `true` by default, because some
+projects cannot avoid import from derivation.
 
 `maxJobs` is written as `max-jobs` before `installNixExtraConfig`, so a
 `max-jobs` set there wins. It defaults to `1` when an enabled check of the same

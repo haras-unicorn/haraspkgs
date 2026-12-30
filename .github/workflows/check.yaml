@@ -12,7 +12,8 @@
                 "with":
                   {
                     "extra_nix_config":
-                      "max-jobs = 1\nexperimental-features = nix-command flakes
+                      "max-jobs = 1\nallow-import-from-derivation =
+                      false\nexperimental-features = nix-command flakes
                       auto-allocate-uids cgroups\nauto-allocate-uids = true\n",
                   },
               },
