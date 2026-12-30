@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/haras-unicorn/haraspkgs/compare/v2.0.0...v3.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace `bwrap.files.<path>` with `file.<path>.bwrap`.
+
+### Features
+
+* keep dev shells free of import from derivation ([#68](https://github.com/haras-unicorn/haraspkgs/issues/68)) ([b83be4c](https://github.com/haras-unicorn/haraspkgs/commit/b83be4c479e51f5a0ff994dbec41bd6a7dc45fdc))
+
 ## [2.0.0](https://github.com/haras-unicorn/haraspkgs/compare/v1.7.0...v2.0.0) (2026-12-11)
 
 
