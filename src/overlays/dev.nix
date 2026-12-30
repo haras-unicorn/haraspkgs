@@ -76,6 +76,7 @@
                 env
                 passthru
                 ;
+
               # Checked here and not around the shell, because the flake reads
               # `passthru` to make its own outputs, which assertions may use.
               # The option is missing without the assertions module.

@@ -23,14 +23,17 @@
       };
 
       config.self.lib.asserted =
-        assert lib.assertMsg
-          (builtins.all ({ assertion, ... }: assertion) config.self.assertions)
-          ''
-            Flake assertions failed:
-            ${builtins.concatStringsSep "\n\n" (
-              builtins.map ({ message, ... }: message) config.self.assertions
-            )}
-          '';
+        let
+          failed = builtins.filter (
+            { assertion, ... }: !assertion
+          ) config.self.assertions;
+        in
+        assert lib.assertMsg (failed == [ ]) ''
+          Flake assertions failed:
+          ${builtins.concatStringsSep "\n\n" (
+            builtins.map ({ message, ... }: message) failed
+          )}
+        '';
         true;
     };
   };
