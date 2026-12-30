@@ -13,23 +13,26 @@ exported as `flake.devModules.file` and included in the default group.
       file.".keep".ensure = "created once";
       file.".tool".source = ./tool.sh;
       file.".tool".executable = true;
+      file."LICENSE".copy = ./license.txt;
     };
   };
 }
 ```
 
 Use `file.<path>.text` to keep a file in sync on every entry, `ensure` to leave
-existing files alone, and `source` to link an immutable store copy. Text is
-formatted in memory by the matching formatter and written only when it differs
-from the file on disk; set `format = false` to keep the exact text. Source files
-are added to the generated `.gitignore` by default; set `ignore = false` to keep
-one out.
+existing files alone, `source` to link an immutable store copy, and `copy` to
+keep a real file in sync with a source file, for example one that you commit. A
+file takes only one of the four. `copy` does not read the source during
+evaluation, so it can be a build output or a download. Text is formatted in
+memory by the matching formatter and written only when it differs from the file
+on disk; set `format = false` to keep the exact text. Source files are added to
+the generated `.gitignore` by default; set `ignore = false` to keep one out.
 
 ## Merge into a hand-written file
 
 Some files, like `Cargo.toml`, are written by hand but should also receive
-shared configuration. Set `partial` to merge `text` or `source` into the file
-instead of replacing it:
+shared configuration. Set `partial` to merge `text`, `source` or `copy` into the
+file instead of replacing it:
 
 ```nix
 {
@@ -52,11 +55,11 @@ comments, key order and arrays; see its documentation for the details.
 ## Check generated files
 
 When the `check` module is present, it gets a `file` check. It fails when a
-`text` file differs from its formatted text, when an `ensure` file is missing,
-or when a `partial` file is not identical to its merged and formatted result. So
-`dev check` and `nix flake check` catch committed files that drifted from what
-the shell would generate. Files with `ignore = true`, such as linked `source`
-files, are not checked.
+`text` or `copy` file differs from its formatted text, when an `ensure` file is
+missing, or when a `partial` file is not identical to its merged and formatted
+result. So `dev check` and `nix flake check` catch committed files that drifted
+from what the shell would generate. Files with `ignore = true`, such as linked
+`source` files, are not checked.
 
 ## Enter the shell
 

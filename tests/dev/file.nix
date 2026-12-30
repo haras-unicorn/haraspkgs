@@ -12,6 +12,7 @@
               executable = true;
             };
             ".test/linked.txt".source = ../fixtures/linked.txt;
+            ".test/copied.txt".copy = ../fixtures/linked.txt;
             ".test/ignored.txt" = {
               text = "ignored";
               ignore = true;
@@ -20,6 +21,9 @@
         }
       ];
       commands = [
+        "test ! -L .test/copied.txt"
+        ''test "$(cat .test/copied.txt)" = linked''
+        "if grep -qx '/.test/copied.txt' .gitignore; then exit 1; fi"
         ''test "$(cat .test/generated.txt)" = generated''
         ''test "$(cat .test/ensured.txt)" = ensured''
         "test -x .test/executable.sh"
@@ -76,6 +80,10 @@
                 source = ../fixtures/partial.toml;
                 partial.toml = true;
               };
+              ".test/copy.toml" = {
+                copy = ../fixtures/partial.toml;
+                partial.toml = true;
+              };
               ".test/data.json" = {
                 text = ''{"b": 2}'';
                 partial.json = true;
@@ -97,6 +105,7 @@
               mkdir -p .test
               printf '# manual\n[lints.clippy]\nunwrap_used = "warn"\nmanual = "allow"\n' > .test/Cargo.toml
               printf '[package]\nname = "x"\n' > .test/source.toml
+              printf '[package]\nname = "y"\n' > .test/copy.toml
               printf '{"a": 1, "b": 1}\n' > .test/data.json
               printf 'first\n' > .test/notes.txt
               printf 'before\npresent\nafter\n' > .test/present.txt
@@ -111,6 +120,8 @@
         "grep -qx 'name = \"x\"' .test/source.toml"
         "grep -qx 'unsafe_code = \"forbid\"' .test/source.toml"
         "test ! -L .test/source.toml"
+        "grep -qx 'name = \"y\"' .test/copy.toml"
+        "grep -qx 'unsafe_code = \"forbid\"' .test/copy.toml"
         ''test "$(yq -p json '.a + .b' .test/data.json)" = 3''
         ''test "$(cat .test/notes.txt)" = "$(printf 'first\nadded')"''
         ''test "$(cat .test/present.txt)" = "$(printf 'before\npresent\nafter')"''
@@ -139,11 +150,16 @@
               ignore = true;
             };
             ".test/linked.txt".source = ../fixtures/linked.txt;
+            ".test/copied.txt".copy = ../fixtures/linked.txt;
           };
         }
       ];
       commands = [
         "dev check"
+
+        "echo drift >> .test/copied.txt"
+        "! dev check"
+        "printf 'linked\\n' > .test/copied.txt"
 
         "echo drift >> .test/generated.txt"
         "! dev check"
