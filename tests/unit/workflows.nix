@@ -52,8 +52,7 @@
             permissions.pages = "write";
           };
         in
-        lib.hasInfix ''"contents":"read"'' yaml
-        && lib.hasInfix ''"pages":"write"'' yaml;
+        lib.hasInfix ''"contents":"read"'' yaml && lib.hasInfix ''"pages":"write"'' yaml;
       expected = true;
     };
 
@@ -87,8 +86,7 @@
             cachix = null;
           };
         in
-        !(lib.hasInfix "install-nix-action" yaml)
-        && !(lib.hasInfix "cachix-action" yaml);
+        !(lib.hasInfix "install-nix-action" yaml) && !(lib.hasInfix "cachix-action" yaml);
       expected = true;
     };
 
@@ -101,9 +99,7 @@
           };
           position = needle: builtins.head (lib.splitString needle yaml);
           before =
-            first: second:
-            builtins.stringLength (position first)
-            < builtins.stringLength (position second);
+            first: second: builtins.stringLength (position first) < builtins.stringLength (position second);
         in
         lib.hasInfix "apparmor_restrict_unprivileged_userns=0" yaml
         && lib.hasInfix "runner.os == 'Linux'" yaml
@@ -137,9 +133,7 @@
     };
 
     test-render-without-max-jobs = {
-      expr = lib.hasInfix "max-jobs" (
-        selfLib.workflows.render "check" { installable = null; }
-      );
+      expr = lib.hasInfix "max-jobs" (selfLib.workflows.render "check" { installable = null; });
       expected = false;
     };
 

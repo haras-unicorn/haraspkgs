@@ -71,9 +71,7 @@
               description = "nested attribute set";
               descriptionClass = "noun";
               check = value: lib.isAttrs value;
-              merge =
-                loc: defs:
-                lib.foldl' lib.recursiveUpdate { } (builtins.map (def: def.value) defs);
+              merge = loc: defs: lib.foldl' lib.recursiveUpdate { } (builtins.map (def: def.value) defs);
             };
             default = { };
             description = "Derivation passthru attrs.";

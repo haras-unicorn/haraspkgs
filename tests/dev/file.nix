@@ -237,8 +237,7 @@
           {
             file = {
               "global-text.txt".bwrap.text = "global-text\n";
-              "global-source.txt".bwrap.source =
-                pkgs.writeText "global-source" "global-source\n";
+              "global-source.txt".bwrap.source = pkgs.writeText "global-source" "global-source\n";
               # a file that mentions a wrapper must not make it recurse
               ".test/wrapper.txt".text = "${reader}";
             };

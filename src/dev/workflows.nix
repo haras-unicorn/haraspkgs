@@ -17,9 +17,7 @@
           builtins.attrValues (lib.attrByPath [ "check" "checks" ] { } config)
         );
 
-        rendered = lib.mapAttrs (
-          name: workflow: selfLib.workflows.render name workflow
-        ) config.workflows;
+        rendered = lib.mapAttrs (name: workflow: selfLib.workflows.render name workflow) config.workflows;
 
         prettier = lib.attrByPath [ "format" "formatters" "prettier" ] null config;
 
@@ -38,9 +36,7 @@
 
         renderedDir = pkgs.runCommand "rendered-workflows" { } ''
           mkdir -p $out
-          ${lib.concatStrings (
-            builtins.map (file: "cp ${file.path} $out/${file.name}\n") renderedFiles
-          )}
+          ${lib.concatStrings (builtins.map (file: "cp ${file.path} $out/${file.name}\n") renderedFiles)}
         '';
 
         workflowsCheck = pkgs.runCommand "workflows-check" { } ''
