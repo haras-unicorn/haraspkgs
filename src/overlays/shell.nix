@@ -1,3 +1,4 @@
+# cspell:ignore Pgid
 { selfLib, ... }:
 
 {

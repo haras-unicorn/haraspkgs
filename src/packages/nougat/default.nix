@@ -1,3 +1,4 @@
+# cspell:ignore orjson rapidfuzz scipy
 {
   inputs,
   ...

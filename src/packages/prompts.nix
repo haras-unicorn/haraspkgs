@@ -1,3 +1,4 @@
+# cspell:ignore cristo miserables moby
 {
   self.overlays.overlays.prompts = {
     flake = true;

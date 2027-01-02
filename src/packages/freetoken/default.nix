@@ -1,3 +1,4 @@
+# cspell:ignore binutils LIBCUDA libcudart libtorch numba sglang spawnp
 {
   inputs,
   ...

@@ -1,3 +1,4 @@
+# cspell:ignore realpath
 {
   self.devTests.file = {
     flake = true;

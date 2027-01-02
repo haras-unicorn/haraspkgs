@@ -1,3 +1,5 @@
+<!-- cspell:ignore markdownignore -->
+
 # AGENTS.md
 
 Common Nix library and packages I use across my repositories.
@@ -26,6 +28,10 @@ Common Nix library and packages I use across my repositories.
   maintaining them only by hand. Committed copies are mirrors for tools that run
   before the shell; the dev modules are the source of truth. Hook scripts are
   generated into the store and activated by the git wrapper, not committed.
+- **Spelling comes from the `cspell` dev module.** The config is
+  `cspell.settings` in `src/self.nix`. A word that one file uses goes in an
+  ignore comment in that file, not in the list. The `cspell` check prints where
+  each listed word belongs.
 - **Tool configuration that does not need a repository file stays in the
   shell.** EditorConfig and CSpell configs are delivered through global
   `file.<path>.bwrap`; Prettier, Markdownlint, and markdown-link-check configs

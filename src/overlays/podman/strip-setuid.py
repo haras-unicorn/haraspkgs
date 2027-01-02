@@ -1,3 +1,4 @@
+# cspell:ignore rootfs
 import hashlib
 import io
 import json

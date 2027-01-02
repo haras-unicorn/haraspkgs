@@ -1,3 +1,5 @@
+<!-- cspell:ignore deadnix -->
+
 # Configure git
 
 The `git` module is exported as `flake.devModules.git` and included in the

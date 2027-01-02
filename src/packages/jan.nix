@@ -1,3 +1,4 @@
+# cspell:ignore libgpg linuxdeploy Tauri
 { selfLib, ... }:
 
 {

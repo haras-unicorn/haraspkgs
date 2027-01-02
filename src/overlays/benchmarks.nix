@@ -1,3 +1,4 @@
+# cspell:ignore journalctl shlex splitlines
 { selfLib, ... }:
 
 {

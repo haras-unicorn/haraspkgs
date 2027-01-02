@@ -1,3 +1,4 @@
+# cspell:ignore nltk
 def --wrapped main [...arguments: string] {
   $env.NLTK_DATA = (nltk-data)
   run-external $env.NOUGAT_EXECUTABLE "--checkpoint" $env.NOUGAT_CHECKPOINT ...$arguments

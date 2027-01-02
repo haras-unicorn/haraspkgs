@@ -1,3 +1,5 @@
+# cspell:ignore archs DCMAKE DCUDA DSTRATA fopen ggml libcublas Niko psutil
+# cspell:ignore pyyaml tqdm zstd
 {
   self.overlays.overlays.strata = {
     flake = true;
