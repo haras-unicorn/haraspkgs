@@ -1,5 +1,5 @@
 # cspell:ignore qzunused qzsingle qzshared qzdata qzfolder qztwice qzfine qzoff
-# cspell:ignore qzstale qzoutside qztypo
+# cspell:ignore qzstale qzoutside qztypo qzmark qzowner
 let
   # A repository of its own inside the copy, so that only these files are
   # checked. Comments are written through `printf`, so that the check of this
@@ -19,7 +19,9 @@ let
     echo qzfolder > sub/a.txt
     echo qzfolder > sub/b.txt
     { comment ignore-words qzfine; echo qzfine; } > e.txt
+    { printf '<!-- %s:ignore qzmark -->\n' cspell; echo qzmark; } > h.md
     printf 'qzoff # %s:disable-line\n' cspell > f.txt
+    { comment ignore qzowner; echo "qzowner's"; } > i.txt
   '';
 in
 {

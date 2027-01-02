@@ -93,7 +93,7 @@ async function main({ cspell, lintOptions, tools, ...rules }) {
       .map(({ key }) => key),
   );
   const mistakes = misspelled
-    .filter(({ word }) => !moving.has(word.toLowerCase()))
+    .filter(({ word }) => !moving.has(keyOf(word)))
     .map(({ message }) => message);
 
   report([
@@ -378,7 +378,8 @@ async function checkWithoutLists(library, file, text, settings) {
   );
 
   return {
-    inComments: listedWords(comments),
+    // without the end of a block comment, like `-->`, which cspell also reads
+    inComments: listedWords(comments).filter((word) => /\p{L}/u.test(word)),
     unknown: issues.map((issue) => ({
       word: issue.text,
       line: text.slice(0, issue.offset).split("\n").length,
@@ -416,9 +417,14 @@ function listedWords(settings) {
   return [...(settings?.words ?? []), ...(settings?.ignoreWords ?? [])];
 }
 
-// cspell does not care about case, so the words are keyed without it.
+// cspell does not care about case, and a listed word also covers its
+// possessive, so words are keyed without either.
+function keyOf(word) {
+  return word.toLowerCase().replace(/['’]s$/, "");
+}
+
 function list(listed, word, place) {
-  const key = word.toLowerCase();
+  const key = keyOf(word);
   if (!listed.has(key)) {
     listed.set(key, { word, places: new Set() });
   }
@@ -427,7 +433,7 @@ function list(listed, word, place) {
 
 // Keeps the first line of every file that uses a word.
 function use(used, word, file, line) {
-  const key = word.toLowerCase();
+  const key = keyOf(word);
   if (!used.has(key)) {
     used.set(key, new Map());
   }
