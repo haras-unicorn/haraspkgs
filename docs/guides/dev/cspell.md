@@ -1,8 +1,7 @@
 # Scope cspell words
 
 The `cspell` module is exported as `flake.devModules.cspell` and included in the
-default group. It checks where words are listed. It does not check spelling, so
-keep your own `cspell lint` check next to it.
+default group. It owns the cspell config and checks the spelling.
 
 ## Enable the check
 
@@ -10,46 +9,70 @@ keep your own `cspell lint` check next to it.
 {
   self.devShells.default.value = {
     cspell.enable = true;
+    cspell.settings = {
+      useGitignore = true;
+      language = "en";
+    };
   };
 }
 ```
 
-With the check module present it adds a `cspell-scope` check. The
-`dev-cspell-scope` command runs the same thing. Run it at the root of the
-repository.
+The module adds `cspell` and `dev-cspell` to the shell. With the check module
+present it adds a `cspell` check that runs `dev-cspell`.
+
+Do not commit a `cspell.yaml` of your own. The module generates it from
+`cspell.settings`.
+
+## Read the report
+
+`dev-cspell` prints up to three parts:
+
+- **Spelling:** words that cspell does not know and that are listed nowhere. Fix
+  the typo, or add the word and run the check again.
+- **Comments to add or change:** a file, a line and the ignore comment. Write it
+  with the comment marker of that language. The line is where the word is first
+  used, and the comment can go anywhere in the file.
+- **`cspell.settings`:** all your settings with every word in its place. Replace
+  yours with them.
+
+The proposed comments and settings only hold words you listed before, so pasting
+them never accepts a new word.
 
 ## Give a folder its own words
 
-Keep one cspell config and add an override to it:
+Add an override:
 
-```yaml
-version: "0.2"
-words: []
-overrides:
-  - filename: "docs/**"
-    words: []
+```nix
+{
+  cspell.settings.overrides = [
+    {
+      filename = "docs/**";
+      words = [ ];
+    }
+  ];
+}
 ```
 
 The check now asks you to move words that several files use, all of them under
 `docs/`, into that override. It only does this for an override that has a
 `words` or `ignoreWords` key, so start with an empty list.
 
-## Keep a word list in Nix
+## Keep the word list quiet
 
 A word list written in a Nix file looks like a use of every word in it. Turn
-cspell off around the list:
+cspell off around the settings:
 
 ```nix
 {
   # cspell:disable
-  words = [ "zorblat" ];
+  cspell.settings.words = [ "zorblat" ];
   # cspell:enable
 }
 ```
 
-## Read the same files as your spelling check
+The proposed settings already include these two comments.
 
-Give the options that your `cspell lint` command uses as flags:
+## Check hidden files too
 
 ```nix
 {

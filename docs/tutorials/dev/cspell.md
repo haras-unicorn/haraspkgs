@@ -1,57 +1,55 @@
 # Keep cspell words where they belong
 
-The `cspell` module adds a check that tells you when a word sits in the wrong
-word list. This tutorial moves one word out of the main list.
+The `cspell` module checks spelling, and tells you when a listed word sits in
+the wrong place. This tutorial moves one word out of the main list.
 
-## Enable the check
+## List a word in the wrong place
+
+Enable the module and list a word:
 
 ```nix
 {
   self.devShells.default.value = {
     cspell.enable = true;
+    cspell.settings.words = [ "zorblat" ];
   };
 }
 ```
 
-## List a word in the wrong place
-
-Make a script that uses a word cspell does not know, at `hello.sh`:
+Make a script that uses the word, at `hello.sh`:
 
 ```sh
 echo zorblat
 ```
 
-Then list that word in `cspell.yaml`:
-
-```yaml
-version: "0.2"
-words:
-  - zorblat
-```
-
 ## Try it
-
-Run the check at the root of the repository:
 
 ```console
 $ nix develop
-$ dev-cspell-scope
-zorblat: listed in cspell.yaml; belongs in a comment in hello.sh
+$ dev-cspell
+Comments to add or change
+  hello.sh:1
+    cspell:ignore zorblat
+
+cspell.settings =
+...
 ```
 
-Only one file uses the word, so it does not need to be in the main list.
+Only one file uses the word, so the check wants it in that file. The settings it
+prints are yours without the word.
 
 ## Fix it
 
-Remove the word from `cspell.yaml` and add a comment to `hello.sh`:
+Add the comment to `hello.sh`, with the comment marker of that language:
 
 ```sh
 # cspell:ignore zorblat
 echo zorblat
 ```
 
-`dev-cspell-scope` now prints nothing. The same check runs in `dev check` and
-`nix flake check` as `cspell-scope`.
+Remove the word from `cspell.settings.words` and enter the shell again.
+`dev-cspell` now prints nothing. The same check runs in `dev check` and
+`nix flake check` as `cspell`.
 
 Next, read [how to scope words](../../guides/dev/cspell.md) and the
 [cspell reference](../../reference/dev/cspell.md).

@@ -19,11 +19,19 @@ without comments, like JSON, go straight to a list.
 The check asks you to use the overrides you made and never to make one. A single
 main list stays a valid choice.
 
-## Reports only
+## One check
 
-A config can be generated from Nix, and a comment looks different in every file
-type. A tool that edits either one could also hide a real typo, so the check
-only says what to move.
+The module writes the config, so it can check spelling and word placement in one
+run against the same settings.
+
+## It proposes and does not edit
+
+The config comes from Nix, and a comment looks different in every file type. So
+the check prints the settings and the comments, and you paste them. The settings
+go through `nix eval`, which takes care of the quoting.
+
+The proposal is built from words you already listed. A new unknown word is only
+reported, because accepting it for you could accept a typo.
 
 ## The libraries of cspell
 
