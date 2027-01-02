@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.0](https://github.com/haras-unicorn/haraspkgs/compare/v3.0.0...v3.1.0) (2027-01-02)
+
+
+### Features
+
+* cspell scope ([#70](https://github.com/haras-unicorn/haraspkgs/issues/70)) ([92376e1](https://github.com/haras-unicorn/haraspkgs/commit/92376e10a9f6d5df41672ee261f912eea105de67)), closes [#46](https://github.com/haras-unicorn/haraspkgs/issues/46)
+
 ## [3.0.0](https://github.com/haras-unicorn/haraspkgs/compare/v2.0.0...v3.0.0) (2026-12-30)
 
 
