@@ -1,3 +1,5 @@
+<!-- cspell:ignore rustc -->
+
 # Use the shell module
 
 The shell module declares the stable shell fields. It is exported as

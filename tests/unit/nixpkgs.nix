@@ -1,3 +1,4 @@
+# cspell:ignore rocm
 {
   selfLib,
   ...

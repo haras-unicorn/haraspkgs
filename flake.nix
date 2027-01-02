@@ -1,3 +1,4 @@
+# cspell:ignore ipetkov oxalica substituters
 {
   description = "Common Nix library and packages I use across my repositories.";
 

@@ -1,3 +1,5 @@
+# cspell:ignore cgroupfs gnused graphroot ldconfig mountopt netns nodev runroot
+# cspell:ignore userxattr
 {
   self.overlays.overlays.podman = {
     flake = true;

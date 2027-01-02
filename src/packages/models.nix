@@ -1,3 +1,4 @@
+# cspell:ignore Accio facebookresearch ISTA mmproj occamy
 {
   self.overlays.overlays.models = {
     flake = true;

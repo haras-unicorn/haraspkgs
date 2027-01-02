@@ -1,3 +1,5 @@
+# cspell:ignore libavcodec libavdevice libavfilter libavformat libavutil
+# cspell:ignore torchaudio torchtext xformers
 {
   self.overlays.overlays.uv = {
     flake = true;

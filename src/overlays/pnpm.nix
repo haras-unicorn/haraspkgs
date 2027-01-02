@@ -1,3 +1,4 @@
+# cspell:ignore ltrimstr
 {
   self.overlays.overlays.pnpm = {
     flake = true;

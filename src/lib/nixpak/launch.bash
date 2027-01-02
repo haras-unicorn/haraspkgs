@@ -1,3 +1,4 @@
+# cspell:ignore unsetenv
 # NOTE: bash and not Nushell, because this runs in front of every wrapped command
 # and bash is already there
 

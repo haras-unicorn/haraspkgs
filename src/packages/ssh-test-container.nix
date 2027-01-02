@@ -1,3 +1,4 @@
+# cspell:ignore socat
 {
   self.overlays.overlays.ssh-test-container = {
     flake = true;

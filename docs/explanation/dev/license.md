@@ -1,3 +1,5 @@
+<!-- cspell:ignore Pandoc -->
+
 # The license module
 
 License generation can become a small document pipeline: fetch HTML, replace

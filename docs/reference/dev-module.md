@@ -67,6 +67,7 @@ shell only needs to add its own overrides:
 - [File module](dev/file.md)
 - [Git module](dev/git.md)
 - [Gitleaks module](dev/gitleaks.md)
+- [cspell module](dev/cspell.md)
 - [Language registry module](dev/languages.md)
 - [EditorConfig module](dev/editorconfig.md)
 - [Direnv module](dev/direnv.md)

@@ -1,3 +1,4 @@
+# cspell:ignore gcroots SIGRTMIN
 {
   self.lib.containers = {
     nspawnModule =

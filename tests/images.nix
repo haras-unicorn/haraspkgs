@@ -1,3 +1,4 @@
+# cspell:ignore gnutar noheading
 {
   perSystem =
     { lib, pkgs, ... }:
