@@ -812,6 +812,7 @@
             includes = [
               "*.json"
               "*.md"
+              "*.mjs"
               "*.yaml"
               "*.yml"
             ];

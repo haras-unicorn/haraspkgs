@@ -15,28 +15,20 @@
       let
         namespace = selfLib.overlays.namespace;
 
-        script = pkgs.${namespace}.writeNushellApplication {
-          name = "dev-cspell-scope";
-          runtimeInputs = [
-            pkgs.fd
-            pkgs.ripgrep
-          ];
-          text = builtins.readFile ./scope.nu;
-        };
-
         package = pkgs.${namespace}.makeBubblewrapWrapper {
           name = "dev-cspell-scope";
-          package = script;
+          package = config.cspell.nodePackage;
           arguments = [
-            # by path, so that a wrapped cspell on `PATH` is not picked up
-            "--cspell"
-            (lib.getExe config.cspell.package)
-            "--cspell-arguments"
-            (builtins.toJSON config.cspell.arguments)
-            "--shared-files"
-            (builtins.toString config.cspell.sharedFiles)
-            "--files-without-comments"
-            (builtins.toJSON config.cspell.filesWithoutComments)
+            "${./scope.mjs}"
+            (builtins.toJSON {
+              # the libraries that the `cspell` command itself uses
+              cspell = "${config.cspell.package}/lib/node_modules/cspell/packages";
+              inherit (config.cspell)
+                lintOptions
+                sharedFiles
+                filesWithoutComments
+                ;
+            })
           ];
         };
 
@@ -53,13 +45,18 @@
 
           package = lib.mkPackageOption pkgs "cspell" { };
 
-          arguments = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [ ];
-            example = [ "--dot" ];
+          nodePackage = lib.mkPackageOption pkgs "nodejs" { };
+
+          lintOptions = lib.mkOption {
+            type = (pkgs.formats.json { }).type;
+            default = { };
+            example = {
+              dot = true;
+            };
             description = ''
-              More arguments for `cspell lint`. Give the ones your spelling
-              check uses, so that both read the same files.
+              Options for the `lint` function of cspell, which are its command
+              line flags in camel case. Give the ones your spelling check uses,
+              so that both read the same files.
             '';
           };
 
