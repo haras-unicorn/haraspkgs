@@ -1,72 +1,146 @@
 # cspell:ignore qzunused qzsingle qzshared qzdata qzfolder qztwice qzfine qzoff
-# cspell:ignore qzstale qzoutside
+# cspell:ignore qzstale qzoutside qztypo
+let
+  # A repository of its own inside the copy, so that only these files are
+  # checked. Comments are written through `printf`, so that the check of this
+  # repository does not read them as its own.
+  probe = ''
+    mkdir probe probe/sub
+    cd probe
+    touch flake.nix
+
+    comment() {
+      printf '# %s:%s %s\n' cspell "$1" "$2"
+    }
+
+    echo qzshared qzoutside > a.txt
+    echo qzshared qzoutside > b.txt
+    echo '{ "key": "qzdata" }' > data.json
+    echo qzfolder > sub/a.txt
+    echo qzfolder > sub/b.txt
+    { comment ignore-words qzfine; echo qzfine; } > e.txt
+    printf 'qzoff # %s:disable-line\n' cspell > f.txt
+  '';
+in
 {
-  self.devTests.cspell-scope = {
+  self.devTests.cspell = {
     flake = true;
     value = {
-      modules = [ { cspell.enable = true; } ];
+      modules = [
+        {
+          cspell.enable = true;
+          cspell.settings = {
+            words = [
+              "qzunused"
+              "qzsingle"
+              "qzshared"
+              "qzdata"
+              "qzfolder"
+              "qzoff"
+            ];
+            overrides = [
+              {
+                filename = "sub/**";
+                words = [
+                  "qzstale"
+                  "qzoutside"
+                ];
+              }
+            ];
+          };
+        }
+      ];
       commands = [
         ''
-          mkdir probe probe/sub
-          cd probe
-
-          # written through `printf`, so that the check of this repository does
-          # not read them as its own comments
-          comment() {
-            printf '# %s:%s %s\n' cspell "$1" "$2"
-          }
-
-          config() {
-            printf '%s\n' \
-              'version: "0.2"' \
-              "words: [$1]" \
-              'overrides:' \
-              '  - filename: "sub/**"' \
-              "    words: [$2]" \
-              > cspell.yaml
-          }
-
-          config 'qzunused, qzsingle, qzshared, qzdata, qzfolder, qzoff' \
-            'qzstale, qzoutside'
-
+          ${probe}
           echo qzsingle > one.txt
-          echo qzshared qzoutside > a.txt
-          echo qzshared qzoutside > b.txt
-          echo '{ "key": "qzdata" }' > data.json
-          echo qzfolder > sub/a.txt
-          echo qzfolder > sub/b.txt
           { comment ignore qztwice; echo qztwice; } > c.txt
           { comment words qztwice; echo qztwice; } > d.txt
-          { comment ignore-words qzfine; echo qzfine; } > e.txt
-          printf 'qzoff # %s:disable-line\n' cspell > f.txt
+          echo qztypo > g.txt
 
           status=0
-          dev-cspell-scope 2> ../actual || status=$?
+          dev-cspell 2> ../actual || status=$?
           test "$status" -eq 1
 
-          override='the override for sub/** in cspell.yaml'
-          printf '%s\n' \
-            "qzfolder: listed in cspell.yaml; belongs in $override" \
-            'qzoff: listed in cspell.yaml; belongs nowhere, remove it' \
-            "qzoutside: listed in $override; belongs in cspell.yaml" \
-            'qzsingle: listed in cspell.yaml; belongs in a comment in one.txt' \
-            "qzstale: listed in $override; belongs nowhere, remove it" \
-            'qztwice: listed in a comment in c.txt, a comment in d.txt; belongs in cspell.yaml' \
-            'qzunused: listed in cspell.yaml; belongs nowhere, remove it' \
-            > ../expected
-          diff ../expected ../actual
+          {
+            printf '%s\n' \
+              'Spelling' \
+              '  g.txt:1:1  qztypo' \
+              "" \
+              'Comments to add or change' \
+              '  c.txt: remove the ignore comment' \
+              '  d.txt: remove the ignore comment' \
+              '  one.txt:1'
+            printf '    %s:ignore qzsingle\n' cspell
+            printf '%s\n' "" 'cspell.settings ='
+            printf '# %s:disable\n' cspell
+            printf '%s\n' \
+              '{' \
+              '  overrides = [' \
+              '    {' \
+              '      filename = "sub/**";' \
+              '      words = [ "qzfolder" ];' \
+              '    }' \
+              '  ];' \
+              '  version = "0.2";' \
+              '  words = [' \
+              '    "qzdata"' \
+              '    "qzoutside"' \
+              '    "qzshared"' \
+              '    "qztwice"' \
+              '  ];' \
+              '}'
+            printf '# %s:enable\n' cspell
+            echo ';'
+          } > ../expected
 
-          config 'qzshared, qzoutside, qzdata, qztwice' 'qzfolder'
-          { comment ignoreWords qzsingle; echo qzsingle; } > one.txt
+          # the suggestions depend on the dictionaries
+          sed 's/\(qztypo\) (.*)$/\1/' ../actual | diff ../expected -
+
+          mkdir other
+          echo qzshared > other/a.txt
+          printf 'version: "0.2"\n' > other/cspell.yaml
+          status=0
+          dev-cspell 2> ../actual || status=$?
+          test "$status" -eq 1
+          grep -q '^other/cspell.yaml: there can only be one' ../actual
+        ''
+      ];
+    };
+  };
+
+  # what the test above proposes passes
+  self.devTests.cspell-fixed = {
+    flake = true;
+    value = {
+      modules = [
+        {
+          cspell.enable = true;
+          cspell.settings = {
+            overrides = [
+              {
+                filename = "sub/**";
+                words = [ "qzfolder" ];
+              }
+            ];
+            words = [
+              "qzdata"
+              "qzoutside"
+              "qzshared"
+              "qztwice"
+            ];
+          };
+        }
+      ];
+      commands = [
+        ''
+          ${probe}
+          { comment ignore qzsingle; echo qzsingle; } > one.txt
           echo qztwice > c.txt
           echo qztwice > d.txt
-          dev-cspell-scope
 
-          printf 'version: "0.2"\n' > sub/cspell.yaml
-          status=0
-          dev-cspell-scope 2> ../actual || status=$?
-          test "$status" -eq 1
-          grep -q '^sub/cspell.yaml: there can only be one' ../actual
+          cd sub
+          dev-cspell
         ''
       ];
     };

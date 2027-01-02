@@ -15,14 +15,26 @@
       let
         namespace = selfLib.overlays.namespace;
 
-        package = pkgs.${namespace}.makeBubblewrapWrapper {
-          name = "dev-cspell-scope";
+        format = pkgs.formats.json { };
+
+        cspell = pkgs.${namespace}.makeBubblewrapWrapper {
+          name = "cspell";
+          package = config.cspell.package;
+        };
+
+        sandboxed = pkgs.${namespace}.makeBubblewrapWrapper {
+          name = "dev-cspell-sandboxed";
           package = config.cspell.nodePackage;
           arguments = [
-            "${./scope.mjs}"
+            "${./check.mjs}"
             (builtins.toJSON {
               # the libraries that the `cspell` command itself uses
               cspell = "${config.cspell.package}/lib/node_modules/cspell/packages";
+              # what writes the proposed settings as Nix
+              tools = {
+                nix = lib.getExe config.cspell.nixPackage;
+                nixfmt = lib.getExe config.cspell.nixfmtPackage;
+              };
               inherit (config.cspell)
                 lintOptions
                 sharedFiles
@@ -32,31 +44,61 @@
           ];
         };
 
-        integrations = lib.optionalAttrs (options ? check) {
-          check.checks.cspell-scope = {
-            packages = [ package ];
-            commands = "dev-cspell-scope";
-          };
+        # cspell finds its config and files from where it runs
+        package = pkgs.writeShellApplication {
+          name = "dev-cspell";
+          runtimeInputs = [ pkgs.${namespace}.flake-root ];
+          text = ''
+            cd "$(flake-root)"
+            exec ${lib.getExe sandboxed} "$@"
+          '';
         };
+
+        # The file module is looked up in `options`, because `config` would
+        # depend on what this adds to it.
+        integrations =
+          lib.optionalAttrs (options ? file) {
+            file."cspell.yaml".bwrap.source =
+              format.generate "cspell.yaml" config.cspell.settings;
+          }
+          // lib.optionalAttrs (options ? check) {
+            check.checks.cspell = {
+              packages = [ package ];
+              commands = "dev-cspell";
+            };
+          };
       in
       {
         options.cspell = {
-          enable = lib.mkEnableOption "the check of where cspell words are listed";
+          enable = lib.mkEnableOption "spell checking with cspell";
 
           package = lib.mkPackageOption pkgs "cspell" { };
 
           nodePackage = lib.mkPackageOption pkgs "nodejs" { };
 
+          nixPackage = lib.mkPackageOption pkgs "nix" { };
+
+          nixfmtPackage = lib.mkPackageOption pkgs "nixfmt" { };
+
+          settings = lib.mkOption {
+            type = format.type;
+            default = { };
+            example = {
+              language = "en";
+              words = [ "haraspkgs" ];
+            };
+            description = "The cspell config, which becomes `cspell.yaml`.";
+          };
+
           lintOptions = lib.mkOption {
-            type = (pkgs.formats.json { }).type;
+            type = format.type;
             default = { };
             example = {
               dot = true;
             };
             description = ''
               Options for the `lint` function of cspell, which are its command
-              line flags in camel case. Give the ones your spelling check uses,
-              so that both read the same files.
+              line flags in camel case.
             '';
           };
 
@@ -84,7 +126,12 @@
 
         config = lib.mkIf config.cspell.enable (
           {
-            packages = [ package ];
+            cspell.settings.version = lib.mkDefault "0.2";
+
+            packages = [
+              cspell
+              package
+            ];
           }
           // integrations
         );
