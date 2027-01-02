@@ -1,33 +1,54 @@
+// cspell:ignore qzcomment qzlisted qzoverridden
+
 // JavaScript and not Nushell, because only the libraries of cspell read files,
 // configs and comments exactly the way cspell does.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 await main(JSON.parse(process.argv[2]));
 
 // Checks that every word cspell was told about is listed in the narrowest
-// place that covers all of its uses.
+// place that covers all of its uses: a comment, an override or the config.
 async function main({ cspell, lintOptions, ...rules }) {
   const app = await load(cspell, "cspell/dist/esm/index.js");
   const library = await load(cspell, "cspell-lib/dist/index.js");
 
+  await checkLibrary(library);
+
   const files = await checkedFiles(app, lintOptions);
-  const root = await nearestConfig(library, ".");
+  const loader = library.createConfigLoader();
+  const config = await findConfig(loader, ".");
+
+  const others = await otherConfigs(loader, files, config?.path);
+  if (others.length > 0) {
+    report(
+      others.map(
+        (other) =>
+          `${other}: there can only be one cspell config, ` +
+          "use an override in it instead",
+      ),
+    );
+    return;
+  }
+
+  const configPath = config?.path ?? "cspell.yaml";
+  const settings = config
+    ? await library.resolveConfigFileImports(config.file)
+    : {};
 
   const listed = new Map();
   const used = new Map();
-  const nearest = new Map();
 
   for (const file of files) {
-    const config = await nearestConfig(library, file);
-    nearest.set(file, config?.path);
-
-    const { inComments, unknown } = await checkWithoutLists(library, file, [
-      root?.settings,
-      config?.settings,
-    ]);
+    const text = await readFile(file, "utf8");
+    const { inComments, unknown } = await checkWithoutLists(
+      library,
+      file,
+      text,
+      settings,
+    );
     for (const word of inComments) {
       add(listed, word, commentPlace(file));
     }
@@ -36,27 +57,23 @@ async function main({ cspell, lintOptions, ...rules }) {
     }
   }
 
-  const configs = new Set([root?.path, ...nearest.values()]);
-  configs.delete(undefined);
-  for (const config of configs) {
-    const { settings } = await library.readConfigFile(path.resolve(config));
-    for (const word of listedWords(settings)) {
-      add(listed, word, config);
-      // cspell reads its configs too, and listing a word is not using it
-      used.get(word.toLowerCase())?.values.delete(config);
+  const overrides = wordOverrides(library, settings, files, configPath);
+  for (const { words, place } of overrides) {
+    for (const word of words) {
+      add(listed, word, place);
     }
   }
-
-  const problems = misplacedWords(listed, used, {
-    ...rules,
-    nearest,
-    root: root?.path ?? "cspell.yaml",
-  });
-
-  if (problems.length > 0) {
-    console.error(problems.join("\n"));
-    process.exitCode = 1;
+  for (const word of listedWords(config?.file.settings)) {
+    add(listed, word, configPath);
   }
+  // cspell reads its config too, and listing a word is not using it
+  for (const key of listed.keys()) {
+    used.get(key)?.values.delete(configPath);
+  }
+
+  report(
+    misplacedWords(listed, used, { ...rules, overrides, config: configPath }),
+  );
 }
 
 function misplacedWords(listed, used, rules) {
@@ -87,7 +104,7 @@ function misplacedWords(listed, used, rules) {
 
 function expectedPlaces(
   files,
-  { sharedFiles, filesWithoutComments, nearest, root },
+  { sharedFiles, filesWithoutComments, overrides, config },
 ) {
   if (files.length === 0) {
     return [];
@@ -103,11 +120,37 @@ function expectedPlaces(
     return files.map(commentPlace);
   }
 
-  // cspell gives a file the words of its nearest config and of the root one,
-  // so a list in between does not reach it
-  const lists = [...new Set(files.map((file) => nearest.get(file)))];
+  const narrowest = overrides
+    .filter((override) => files.every((file) => override.covers.has(file)))
+    .sort((left, right) => left.covers.size - right.covers.size)[0];
 
-  return [(lists.length === 1 && lists[0]) || root];
+  return [narrowest?.place ?? config];
+}
+
+// The overrides that list words. Others are not asked to take any.
+function wordOverrides(library, settings, files, configPath) {
+  return (settings.overrides ?? [])
+    .filter((override) => override.words || override.ignoreWords)
+    .map((override) => {
+      const globs = [override.filename].flat().map((glob) => glob.glob ?? glob);
+
+      // asks cspell whether the override applies, by giving it a word to add
+      const probe = {
+        globRoot: settings.globRoot,
+        overrides: [{ filename: override.filename, words: ["covered"] }],
+      };
+      const covers = files.filter((file) =>
+        library
+          .calcOverrideSettings(probe, path.resolve(file))
+          .words?.includes("covered"),
+      );
+
+      return {
+        words: listedWords(override),
+        place: `the override for ${globs.join(", ")} in ${configPath}`,
+        covers: new Set(covers),
+      };
+    });
 }
 
 // The files that `cspell lint .` reads.
@@ -131,51 +174,63 @@ async function checkedFiles(app, lintOptions) {
   return files.sort();
 }
 
-async function nearestConfig(library, file) {
-  const settings = await library.searchForConfig(path.resolve(file));
-  const filename = settings?.__importRef?.filename;
-  if (filename === undefined) {
+async function findConfig(loader, from) {
+  const file = await loader.searchForConfigFile(path.resolve(from));
+  if (file === undefined) {
     return undefined;
   }
 
-  const relative = path.relative(".", filename);
+  const relative = path.relative(".", fileURLToPath(file.url));
 
-  return relative.startsWith("..") ? undefined : { path: relative, settings };
+  return relative.startsWith("..") ? undefined : { path: relative, file };
+}
+
+async function otherConfigs(loader, files, configPath) {
+  const others = new Set();
+
+  for (const file of files) {
+    const found = await findConfig(loader, file);
+    if (found !== undefined && found.path !== configPath) {
+      others.add(found.path);
+    }
+  }
+
+  return [...others].sort();
 }
 
 // The words that the comments of a file list, and the words that cspell would
-// not know in it if no config and no comment listed any.
-async function checkWithoutLists(library, file, configs) {
-  const text = await readFile(file, "utf8");
-  const merged = library.mergeSettings({}, ...configs.filter(Boolean));
+// not know in it if neither the config nor a comment listed any.
+async function checkWithoutLists(library, file, text, settings) {
+  const empty = { words: [], userWords: [], ignoreWords: [] };
 
-  const { settings } = await library.determineFinalDocumentSettings(
+  const { settings: final } = await library.determineFinalDocumentSettings(
     { uri: pathToFileURL(path.resolve(file)).href, text },
     {
-      ...merged,
-      words: [],
-      userWords: [],
-      ignoreWords: [],
+      ...settings,
+      ...empty,
+      overrides: settings.overrides?.map((override) => ({
+        ...override,
+        ...empty,
+      })),
       // cspell stops reporting after a while, and every use has to be seen
       maxNumberOfProblems: Number.MAX_SAFE_INTEGER,
       maxDuplicateProblems: Number.MAX_SAFE_INTEGER,
     },
   );
 
-  // where cspell keeps the words of comments
+  // the name cspell gives the words of comments, which is not public
   const fromComments = "[in-document-dict]";
-  const comments = settings.dictionaryDefinitions.find(
+  const comments = final.dictionaryDefinitions.find(
     (dictionary) => dictionary.name === fromComments,
   );
 
+  // deprecated, but the replacements read the comments again
   const issues = await library.validateText(
     text,
     library.finalizeSettings({
-      ...settings,
-      dictionaries: settings.dictionaries.filter(
-        (name) => name !== fromComments,
-      ),
-      dictionaryDefinitions: settings.dictionaryDefinitions.filter(
+      ...final,
+      dictionaries: final.dictionaries.filter((name) => name !== fromComments),
+      dictionaryDefinitions: final.dictionaryDefinitions.filter(
         (dictionary) => dictionary !== comments,
       ),
     }),
@@ -186,6 +241,33 @@ async function checkWithoutLists(library, file, configs) {
     inComments: listedWords(comments),
     unknown: issues.map((issue) => issue.text),
   };
+}
+
+// This relies on how cspell works inside, and a change there would not throw.
+// It would only make the advice wrong, so a made up file is checked first.
+async function checkLibrary(library) {
+  // joined, so that it is not read as a comment of this file
+  const comment = ["cspell", "ignore"].join(":");
+  const words = ["qzcomment", "qzlisted", "qzoverridden"];
+
+  const { inComments, unknown } = await checkWithoutLists(
+    library,
+    "probe.js",
+    `// ${comment} ${words[0]}\n${words.join(" ")}\n`,
+    {
+      words: [words[1]],
+      overrides: [{ filename: "**", words: [words[2]] }],
+    },
+  );
+
+  if (
+    inComments.join() !== words[0] ||
+    !words.every((word) => unknown.includes(word))
+  ) {
+    throw new Error(
+      "the cspell libraries no longer work the way this check expects",
+    );
+  }
 }
 
 function listedWords(settings) {
@@ -203,6 +285,13 @@ function add(map, word, value) {
 
 function commentPlace(file) {
   return `a comment in ${file}`;
+}
+
+function report(problems) {
+  if (problems.length > 0) {
+    console.error(problems.join("\n"));
+    process.exitCode = 1;
+  }
 }
 
 function load(cspell, module) {
